@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block titulo %}Gift cards | Hypelist{% endblock %}
+{% block conteudo %}
+<h1>Gift cards</h1>
+<div class="grade">{% for c in cards %}
+  <article class="painel"><h3>{{ c.nome }}</h3>
+    <p>{% for v in c.valores %}<span class="tag">R$ {{ v }}</span> {% endfor %}</p></article>
+{% endfor %}</div>
+{% endblock %}

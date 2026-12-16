@@ -1,0 +1,12 @@
+# Chave da API (nunca suba para o GitHub)
+chave_rawg.txt
+.env
+
+# Banco local com e-mails dos alertas
+*.db
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/

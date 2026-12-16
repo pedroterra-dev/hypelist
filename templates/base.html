@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Hypelist{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="moldura">
+  <header>
+    <a class="logo" href="/">HYPELIST</a>
+    <nav>
+      {% for rota, nome in [('noticias','Notícias'),('calendario','Calendário'),('ofertas','Ofertas'),('giftcards','Gift cards')] %}
+      <a href="{{ url_for(rota) }}" {% if request.endpoint == rota %}class="ativo"{% endif %}>{{ nome }}</a>
+      {% endfor %}
+    </nav>
+    <a class="botao-topo" href="{{ url_for('ofertas') }}">Criar alerta</a>
+  </header>
+
+  {% if ticker %}
+  <div class="ticker">
+    <span class="agora">Agora</span>
+    <div class="faixa">
+      <div class="trilho-ticker">
+        {% for _ in range(2) %}{% for n in ticker %}<span>{{ n.titulo }}</span>{% endfor %}{% endfor %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <main>
+    {% for msg in get_flashed_messages() %}<p class="aviso">{{ msg }}</p>{% endfor %}
+    {% block conteudo %}{% endblock %}
+  </main>
+  <footer>Hypelist, 2026. Dados de jogos: <a href="https://rawg.io">RAWG</a></footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{% macro noticias(lista) %}
+<div class="grade">{% for n in lista %}
+  <article class="painel"><span class="tag">{{ n.tag }}</span><h3>{{ n.titulo }}</h3><p>{{ n.resumo }}</p></article>
+{% endfor %}</div>
+{% endmacro %}
+
+{% macro calendario(lista) %}
+<ul class="linha">{% for j in lista %}
+  <li class="painel"><time>{{ j.data.strftime('%d/%m/%Y') }}</time>
+    <div><h3>{{ j.nome }}</h3><p>{{ j.plataforma }}</p></div>
+    <strong>{% if j.faltam == 0 %}Hoje{% else %}em {{ j.faltam }} dias{% endif %}</strong></li>
+{% else %}<li class="painel">Nenhum lançamento cadastrado.</li>{% endfor %}</ul>
+{% endmacro %}
+
+{% macro ofertas(lista) %}
+<div class="grade">{% for o in lista %}
+  <article class="painel"><span class="tag">-{{ ((1 - o.por / o.de) * 100)|round|int }}%</span>
+    <h3>{{ o.nome }}</h3><p>{{ o.loja }}</p>
+    <p><s>R$ {{ '%.2f'|format(o.de) }}</s> <strong>R$ {{ '%.2f'|format(o.por) }}</strong></p></article>
+{% endfor %}</div>
+{% endmacro %}

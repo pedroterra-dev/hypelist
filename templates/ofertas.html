@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% import "_blocos.html" as b %}
+{% block titulo %}Ofertas | Hypelist{% endblock %}
+{% block conteudo %}
+<h1>Ofertas</h1>{{ b.ofertas(ofertas) }}
+<h2>Avise-me quando baixar</h2>
+<form method="post" class="painel">
+  <label>Jogo <input name="jogo" required></label>
+  <label>E-mail <input name="email" type="email" required></label>
+  <button class="botao">Criar alerta</button>
+</form>
+{% endblock %}
