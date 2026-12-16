@@ -1,0 +1,216 @@
+import html
+import re
+import threading
+import time
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from urllib.request import Request, urlopen
+
+# Para adicionar outro site, copie uma linha e troque os dados.
+# "excluir_url": notícias cujo link contenha algum desses trechos são ignoradas.
+FEEDS = [
+    {"fonte": "IGN Brasil", "site": "https://br.ign.com",
+     "url": "http://br.ign.com/feed.xml", "excluir_url": ["/descontos/"]},
+    {"fonte": "GameVicio", "site": "https://www.gamevicio.com",
+     "url": "https://www.gamevicio.com/rss/noticias.xml", "excluir_url": []},
+]
+
+# Os dois sites também falam de cinema e séries; notícias com estas palavras no título
+# ou no resumo são ignoradas.
+PALAVRAS_BLOQUEADAS = ["filme", "filmes", "cinema", "cinemas", "netflix", "hbo max",
+                       "disney+", "prime video", "bilheteria"]
+
+TIMEOUT = 5              # segundos de espera por feed
+TTL_OK = 900             # notícias ficam 15 minutos no cache
+TTL_ERRO = 300           # depois de uma falha, só tenta de novo em 5 minutos
+MAX_BYTES = 3_000_000    # tamanho máximo aceito por feed
+MAX_NOTICIAS = 30
+TAMANHO_RESUMO = 160
+
+NS_MEDIA = "{http://search.yahoo.com/mrss/}"
+NS_CONTENT = "{http://purl.org/rss/1.0/modules/content/}"
+NS_ATOM = "{http://www.w3.org/2005/Atom}"
+NS_DC = "{http://purl.org/dc/elements/1.1/}"
+
+BLOQUEIO = re.compile(
+    r"(?<!\w)(?:" + "|".join(re.escape(p) for p in PALAVRAS_BLOQUEADAS) + r")(?!\w)",
+    re.IGNORECASE)
+
+cache = {}               # fonte -> (hora, noticias, deu_certo)
+trava = threading.Lock()
+
+
+# ---------- leitura do XML ----------
+
+def _filho(el, *nomes):
+    for nome in nomes:
+        achado = el.find(nome)
+        if achado is not None:
+            return achado
+    return None
+
+
+def _texto(el, *nomes):
+    achado = _filho(el, *nomes)
+    return (achado.text or "").strip() if achado is not None else ""
+
+
+def limpar(texto):
+    """Tira HTML e espaços extras de um trecho de texto."""
+    texto = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", texto, flags=re.S | re.I)
+    texto = re.sub(r"<[^>]+>", " ", texto)
+    texto = html.unescape(texto)
+    texto = re.sub(r"\s+", " ", texto).strip()
+    return re.sub(r"\s*O post .{0,300}? apareceu primeiro em .*$", "", texto)
+
+
+def resumir(texto, limite=TAMANHO_RESUMO):
+    if len(texto) <= limite:
+        return texto
+    corte = texto[:limite].rsplit(" ", 1)[0]
+    return corte.rstrip(" ,.;:-") + "…"
+
+
+def _url(valor):
+    """Só aceita endereços http(s); bloqueia coisas como javascript:."""
+    valor = (valor or "").strip()
+    if valor.startswith("//"):
+        valor = "https:" + valor
+    return valor if valor.startswith(("http://", "https://")) else ""
+
+
+def _data(texto):
+    if not texto:
+        return None
+    try:
+        data = parsedate_to_datetime(texto)
+    except (TypeError, ValueError):
+        try:
+            data = datetime.fromisoformat(texto.replace("Z", "+00:00"))
+        except ValueError:
+            return None
+    if data.tzinfo is None:
+        data = data.replace(tzinfo=timezone.utc)
+    return data
+
+
+def _imagem(item, bruto):
+    for el in item.iter():
+        if el.tag in (NS_MEDIA + "content", NS_MEDIA + "thumbnail"):
+            tipo, medio = el.get("type", ""), el.get("medium", "")
+            if (el.tag.endswith("thumbnail") or medio == "image"
+                    or tipo.startswith("image") or (not tipo and not medio)):
+                if _url(el.get("url")):
+                    return _url(el.get("url"))
+        elif el.tag == "enclosure" and el.get("type", "").startswith("image"):
+            if _url(el.get("url")):
+                return _url(el.get("url"))
+    achado = re.search(r'<img[^>]+src=["\']([^"\']+)', bruto, flags=re.I)
+    return _url(html.unescape(achado.group(1))) if achado else ""
+
+
+def _ler_item(item, feed):
+    titulo = limpar(_texto(item, "title", NS_ATOM + "title"))
+    if item.tag == NS_ATOM + "entry":
+        link = ""
+        for l in item.findall(NS_ATOM + "link"):
+            if l.get("rel", "alternate") == "alternate":
+                link = l.get("href", "")
+                break
+    else:
+        link = _texto(item, "link") or _texto(item, "guid")
+    link = _url(link)
+    if not titulo or not link:
+        return None
+
+    descricao = _texto(item, "description", NS_ATOM + "summary")
+    conteudo = _texto(item, NS_CONTENT + "encoded", NS_ATOM + "content")
+    return {
+        "titulo": titulo,
+        "resumo": resumir(limpar(descricao or conteudo)),
+        "link": link,
+        "imagem": _imagem(item, conteudo + " " + descricao),
+        "data": _data(_texto(item, "pubDate", NS_ATOM + "published",
+                             NS_ATOM + "updated", NS_DC + "date")),
+        "fonte": feed["fonte"],
+    }
+
+
+def _bloqueada(noticia, feed):
+    link = noticia["link"].lower()
+    if any(trecho in link for trecho in feed.get("excluir_url", [])):
+        return True
+    return bool(BLOQUEIO.search(noticia["titulo"] + " " + noticia["resumo"]))
+
+
+def _baixar(feed):
+    pedido = Request(feed["url"], headers={
+        "User-Agent": "Hypelist/1.0 (leitor de RSS)",
+        "Accept": "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8",
+    })
+    with urlopen(pedido, timeout=TIMEOUT) as resposta:
+        conteudo = resposta.read(MAX_BYTES)
+    raiz = ET.fromstring(conteudo.lstrip())
+    itens = raiz.findall(".//item") + raiz.findall(f".//{NS_ATOM}entry")
+    noticias = []
+    for item in itens:
+        noticia = _ler_item(item, feed)
+        if noticia and not _bloqueada(noticia, feed):
+            noticias.append(noticia)
+    return noticias
+
+
+# ---------- cache ----------
+
+def _fresco(fonte):
+    item = cache.get(fonte)
+    if not item:
+        return False
+    hora, _, deu_certo = item
+    return time.time() - hora < (TTL_OK if deu_certo else TTL_ERRO)
+
+
+def _atualizar(feed):
+    fonte = feed["fonte"]
+    try:
+        cache[fonte] = (time.time(), _baixar(feed), True)
+    except Exception as erro:
+        print(f"Erro no feed {fonte}: {erro!r}")
+        antigas = cache.get(fonte, (0, [], False))[1]
+        cache[fonte] = (time.time(), antigas, False)   # mantém o que já tinha
+
+
+def buscar_noticias():
+    """Notícias de todos os feeds, da mais nova para a mais antiga."""
+    with trava:
+        vencidos = [f for f in FEEDS if not _fresco(f["fonte"])]
+        if vencidos:
+            with ThreadPoolExecutor(max_workers=len(vencidos)) as pool:
+                list(pool.map(_atualizar, vencidos))
+
+    vistos, todas = set(), []
+    for feed in FEEDS:
+        for noticia in cache.get(feed["fonte"], (0, [], False))[1]:
+            if noticia["link"] not in vistos:
+                vistos.add(noticia["link"])
+                todas.append(noticia)
+    minimo = datetime.min.replace(tzinfo=timezone.utc)
+    todas.sort(key=lambda n: n["data"] or minimo, reverse=True)
+    return todas[:MAX_NOTICIAS]
+
+
+def tempo_relativo(data):
+    """Filtro para os templates: 'há 5 min', 'há 3 h', 'há 2 dias'."""
+    if not data:
+        return ""
+    seg = max(0, (datetime.now(timezone.utc) - data).total_seconds())
+    if seg < 3600:
+        return f"há {max(1, int(seg // 60))} min"
+    if seg < 86400:
+        return f"há {int(seg // 3600)} h"
+    dias = int(seg // 86400)
+    if dias < 7:
+        return f"há {dias} dia" + ("s" if dias > 1 else "")
+    return data.astimezone().strftime("%d/%m/%Y")

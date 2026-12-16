@@ -94,3 +94,8 @@ input{display:block;width:100%;max-width:360px;padding:8px;background:var(--fund
   .vitrine{--passo:230px;height:440px}
   .cartao{width:240px}
 }
+/* notícias */
+.painel > a{display:block}
+.painel h3 a:hover{color:var(--laranja)}
+.painel .meta{margin-top:12px}
+.grade .vazio{grid-column:1/-1}

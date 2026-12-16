@@ -1,7 +1,13 @@
 {% macro noticias(lista) %}
 <div class="grade">{% for n in lista %}
-  <article class="painel"><span class="tag">{{ n.tag }}</span><h3>{{ n.titulo }}</h3><p>{{ n.resumo }}</p></article>
-{% endfor %}</div>
+  <article class="painel">
+    {% if n.imagem %}<a href="{{ n.link }}" target="_blank" rel="noopener noreferrer"><img class="capa" src="{{ n.imagem }}" alt="" loading="lazy"></a>{% endif %}
+    <span class="tag">{{ n.fonte }}</span>
+    <h3><a href="{{ n.link }}" target="_blank" rel="noopener noreferrer">{{ n.titulo }}</a></h3>
+    {% if n.resumo %}<p>{{ n.resumo }}</p>{% endif %}
+    <p class="meta">{{ n.data|tempo }}</p>
+  </article>
+{% else %}<p class="vazio">Não foi possível carregar as notícias agora. Tente de novo em alguns minutos.</p>{% endfor %}</div>
 {% endmacro %}
 
 {% macro calendario(lista) %}

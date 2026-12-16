@@ -35,7 +35,8 @@
     {% for msg in get_flashed_messages() %}<p class="aviso">{{ msg }}</p>{% endfor %}
     {% block conteudo %}{% endblock %}
   </main>
-  <footer>Hypelist, 2026. Dados de jogos: <a href="https://rawg.io">RAWG</a></footer>
+  <footer>Hypelist, 2026. Dados de jogos: <a href="https://rawg.io">RAWG</a>.
+    Notícias: {% for f in fontes %}<a href="{{ f.site }}" target="_blank" rel="noopener noreferrer">{{ f.fonte }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</footer>
 </div>
 </body>
 </html>
