@@ -70,10 +70,15 @@ input{display:block;width:100%;max-width:360px;padding:8px;background:var(--fund
 
 /* abas */
 .abas{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
-.aba{padding:6px 18px;background:transparent;color:var(--texto);border:1px solid var(--linha);font:700 .8rem Archivo,sans-serif;font-stretch:115%;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
-.aba:hover{border-color:var(--laranja);color:var(--laranja)}
-.aba.ativa{background:var(--laranja);border-color:var(--laranja);color:#fff}
-.vazio{padding:40px 0;text-align:center;color:var(--mudo)}
+.aba{--cor:var(--laranja);padding:6px 18px;background:var(--cor);color:#fff;border:1px solid var(--borda,var(--cor));font:700 .8rem Archivo,sans-serif;font-stretch:115%;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.aba:hover{filter:brightness(1.2)}
+.aba.ativa{box-shadow:0 0 0 2px var(--fundo),0 0 0 4px var(--borda,var(--cor))}
+
+/* cor de cada plataforma */
+.abas .aba:nth-child(1){--cor:#000;--borda:#8a817b}
+.abas .aba:nth-child(2){--cor:#0070d1}
+.abas .aba:nth-child(3){--cor:#107c10}
+.abas .aba:nth-child(4){--cor:#e60012}
 
 /* vitrine */
 .vitrine{position:relative;height:520px;overflow:hidden;--passo:370px}

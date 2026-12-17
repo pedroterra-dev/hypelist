@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 ARQUIVO_CHAVE = Path(__file__).with_name("chave_rawg.txt")
-PLATAFORMAS = {"PlayStation": 2, "PC": 1, "Nintendo Switch": 7, "Xbox": 3}
+PLATAFORMAS = {"PC": 1, "PlayStation": 2, "Xbox": 3, "Nintendo Switch": 7}
 
 TIMEOUT = 5            # segundos de espera por chamada à RAWG
 TTL_OK = 3600          # dados bons ficam 1 hora no cache

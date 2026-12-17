@@ -34,7 +34,7 @@
 
 <div class="abas">
   {% for nome in secoes %}
-  <button type="button" class="aba{% if loop.first %} ativa{% endif %}" data-alvo="v{{ loop.index0 }}">{{ nome }}</button>
+      <button type="button" class="aba{% if loop.first %} ativa{% endif %}" data-alvo="v{{ loop.index0 }}" data-plataforma="{{ nome|lower|replace(' ', '-') }}">{{ nome }}</button>
   {% endfor %}
 </div>
 
