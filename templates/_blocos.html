@@ -1,27 +1,27 @@
 {% macro noticias(lista) %}
-<div class="grade">{% for n in lista %}
-  <article class="painel">
-    {% if n.imagem %}<a href="{{ n.link }}" target="_blank" rel="noopener noreferrer"><img class="capa" src="{{ n.imagem }}" alt="" loading="lazy"></a>{% endif %}
-    <span class="tag">{{ n.fonte }}</span>
-    <h3><a href="{{ n.link }}" target="_blank" rel="noopener noreferrer">{{ n.titulo }}</a></h3>
-    {% if n.resumo %}<p>{{ n.resumo }}</p>{% endif %}
-    <p class="meta">{{ n.data|tempo }}</p>
+<div class="grade grade-noticias">{% for n in lista %}
+  <article class="painel noticia" data-fonte="{{ n.fonte }}" data-categoria="{{ n.categoria }}" data-plataformas="{{ n.plataformas }}">
+    <div class="foto"><span>{{ n.fonte }}</span>
+      {% if n.imagem %}<img src="{{ n.imagem }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
+    </div>
+    <div class="corpo">
+      <span class="tag">{{ n.fonte }}</span>
+      <h3><a href="{{ n.link }}" target="_blank" rel="noopener noreferrer">{{ n.titulo }}</a></h3>
+      {% if n.resumo %}<p class="chamada">{{ n.resumo }}</p>{% endif %}
+      <p class="meta">{{ n.data|tempo }}</p>
+    </div>
   </article>
 {% else %}<p class="vazio">Não foi possível carregar as notícias agora. Tente de novo em alguns minutos.</p>{% endfor %}</div>
 {% endmacro %}
 
-{% macro calendario(lista) %}
-<ul class="linha">{% for j in lista %}
-  <li class="painel"><time>{{ j.data.strftime('%d/%m/%Y') }}</time>
-    <div><h3>{{ j.nome }}</h3><p>{{ j.plataforma }}</p></div>
-    <strong>{% if j.faltam == 0 %}Hoje{% else %}em {{ j.faltam }} dias{% endif %}</strong></li>
-{% else %}<li class="painel">Nenhum lançamento cadastrado.</li>{% endfor %}</ul>
-{% endmacro %}
-
 {% macro ofertas(lista) %}
 <div class="grade">{% for o in lista %}
-  <article class="painel"><span class="tag">-{{ ((1 - o.por / o.de) * 100)|round|int }}%</span>
-    <h3>{{ o.nome }}</h3><p>{{ o.loja }}</p>
-    <p><s>R$ {{ '%.2f'|format(o.de) }}</s> <strong>R$ {{ '%.2f'|format(o.por) }}</strong></p></article>
-{% endfor %}</div>
+  <article class="painel oferta">
+    <span class="tag">-{{ o.desconto }}%</span>
+    <h3>{{ o.nome }}</h3>
+    <p class="meta">{{ o.loja }}</p>
+    <p><s>US$ {{ '%.2f'|format(o.de) }}</s> <strong>US$ {{ '%.2f'|format(o.por) }}</strong></p>
+    <a class="botao" href="{{ o.link }}" target="_blank" rel="noopener noreferrer sponsored">Ver oferta</a>
+  </article>
+{% else %}<p class="vazio">Não foi possível carregar as ofertas agora. Tente de novo em alguns minutos.</p>{% endfor %}</div>
 {% endmacro %}

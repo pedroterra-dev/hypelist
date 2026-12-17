@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block titulo %}{{ j.nome }} | Hypelist{% endblock %}
+{% block descricao %}{{ (j.descricao or j.nome)[:155]|replace('\n', ' ') }}{% endblock %}
+{% block og_imagem %}{% if j.imagem %}<meta property="og:image" content="{{ j.imagem }}">{% endif %}{% endblock %}
+{% block conteudo %}
+<article class="jogo">
+  <div class="jogo-topo">
+    {% if j.imagem %}<img class="jogo-capa" src="{{ j.imagem }}" alt="Capa de {{ j.nome }}">{% endif %}
+    <div>
+      <div class="tags">
+        {% if j.nota %}<span class="tag">Metacritic {{ j.nota }}</span>{% endif %}
+        {% for g in j.generos[:3] %}<span class="tag contorno">{{ g }}</span>{% endfor %}
+      </div>
+      <h1>{{ j.nome }}</h1>
+      {% if j.data %}
+      <p><time datetime="{{ j.data.isoformat() }}">{{ j.data.strftime('%d/%m/%Y') }}</time>
+        · {% if j.faltam >= 0 %}sai {{ j.faltam|dias }}{% else %}já lançado{% endif %}</p>
+      <a class="botao" href="{{ url_for('agenda_jogo', id_jogo=j.id) }}">Adicionar ao calendário</a>
+      {% else %}<p class="meta">Data ainda não anunciada.</p>{% endif %}
+    </div>
+  </div>
+
+  <dl class="ficha">
+    {% if j.plataformas %}<div><dt>Plataformas</dt><dd>{{ j.plataformas|join(', ') }}</dd></div>{% endif %}
+    {% if j.devs %}<div><dt>Desenvolvedora</dt><dd>{{ j.devs|join(', ') }}</dd></div>{% endif %}
+    {% if j.publishers %}<div><dt>Publicadora</dt><dd>{{ j.publishers|join(', ') }}</dd></div>{% endif %}
+    {% if j.site %}<div><dt>Site oficial</dt><dd><a href="{{ j.site }}" target="_blank" rel="noopener noreferrer">{{ j.site }}</a></dd></div>{% endif %}
+  </dl>
+
+  {% if j.descricao %}
+  <h2>Sobre o jogo</h2>
+  <div class="sobre">
+    {% for p in j.descricao.split('\n') if p.strip() %}<p>{{ p }}</p>{% endfor %}
+    <p class="meta">Descrição em inglês, fornecida pela RAWG.</p>
+  </div>
+  {% endif %}
+
+  {% if j.video %}
+  <h2>Trailer</h2>
+  <video controls preload="none" poster="{{ j.imagem }}" src="{{ j.video }}"></video>
+  {% endif %}
+
+  {% if j.fotos %}
+  <h2>Imagens</h2>
+  <div class="galeria">{% for f in j.fotos %}<img src="{{ f }}" alt="Imagem de {{ j.nome }}" loading="lazy">{% endfor %}</div>
+  {% endif %}
+
+  <h2>Avise-me quando entrar em promoção</h2>
+  <form method="post" action="{{ url_for('criar_alerta') }}" class="painel">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="jogo" value="{{ j.nome }}">
+    <input type="hidden" name="volta" value="{{ request.path }}">
+    <label>E-mail <input name="email" type="email" required autocomplete="email"></label>
+    <label class="aceite"><input type="checkbox" name="aceito" required>
+      Concordo com a <a href="{{ url_for('privacidade') }}">política de privacidade</a>.</label>
+    <button class="botao">Criar alerta</button>
+  </form>
+</article>
+{% endblock %}

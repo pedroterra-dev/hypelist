@@ -1,2 +1,7 @@
 flask
 livereload
+gunicorn
+defusedxml
+flask-wtf
+python-dotenv
+tzdata

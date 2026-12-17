@@ -1,64 +1,280 @@
+import os
+import re
+import secrets
 import sqlite3
-from rawg import proximos, tudo
+from datetime import datetime, timedelta, timezone
+from itertools import groupby
+
+from dotenv import load_dotenv
+load_dotenv()
+
+from flask import Flask, Response, abort, flash, redirect, render_template, request, url_for
+from flask_wtf.csrf import CSRFError, CSRFProtect
+
+from emails import enviar
 from noticias import FEEDS, buscar_noticias, tempo_relativo
-from flask import Flask, render_template, request, redirect, url_for, flash
+from ofertas import buscar_ofertas
+from rawg import PLATAFORMAS, calendario_completo, detalhe, home as dados_home, jogos_da_plataforma
 
 app = Flask(__name__)
-app.secret_key = "troque-esta-chave"
-BANCO = "hypelist.db"
+app.secret_key = os.environ.get("SECRET_KEY") or "dev-somente-local"
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+CSRFProtect(app)
 
-# Dados de exemplo (inventados). Depois troque por APIs ou banco de dados.
-OFERTAS = [
-    {"nome": "Jogo Exemplo Delta", "loja": "Steam", "de": 199.90, "por": 79.96},
-    {"nome": "Jogo Exemplo Ômega", "loja": "Epic", "de": 149.90, "por": 37.47},
-]
+BANCO = "hypelist.db"
+SITE_URL = os.environ.get("SITE_URL", "http://localhost:5000").rstrip("/")
+EMAIL_OK = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho",
+         "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
+
+# Coloque em "link" o endereço da loja (ou seu link de afiliado)
 GIFTCARDS = [
-    {"nome": "Steam", "valores": [20, 50, 100]},
-    {"nome": "PlayStation", "valores": [60, 100, 250]},
-    {"nome": "Xbox", "valores": [50, 100, 200]},
+    {"nome": "Steam", "valores": [20, 50, 100], "link": ""},
+    {"nome": "PlayStation", "valores": [60, 100, 250], "link": ""},
+    {"nome": "Xbox", "valores": [50, 100, 200], "link": ""},
 ]
+
 
 def conectar():
     con = sqlite3.connect(BANCO)
-    con.execute("CREATE TABLE IF NOT EXISTS alertas (email TEXT, jogo TEXT, UNIQUE(email, jogo))")
+    con.row_factory = sqlite3.Row
+    con.execute("""CREATE TABLE IF NOT EXISTS alertas_v2 (
+        email TEXT NOT NULL, jogo TEXT NOT NULL,
+        token TEXT NOT NULL, confirmado INTEGER NOT NULL DEFAULT 0,
+        avisado INTEGER NOT NULL DEFAULT 0, criado TEXT NOT NULL,
+        UNIQUE(email, jogo))""")
     return con
 
+
+def dias(n):
+    """Filtro: 0 -> 'hoje', 1 -> 'amanhã', 5 -> 'em 5 dias'."""
+    if n is None:
+        return ""
+    if n < 0:
+        return "já saiu"
+    if n == 0:
+        return "hoje"
+    return "amanhã" if n == 1 else f"em {n} dias"
+
+
 app.jinja_env.filters["tempo"] = tempo_relativo
+app.jinja_env.filters["dias"] = dias
+
 
 @app.context_processor
 def injetar_noticias():
     return {"ticker": buscar_noticias()[:8], "fontes": FEEDS}
 
+
+# ---------- páginas ----------
+
 @app.route("/")
 def inicio():
-    geral, secoes = tudo()
-    return render_template("index.html", noticias=buscar_noticias()[:6], destaques=geral[:3],
-                           secoes=secoes, ofertas=OFERTAS)
+    geral, mes, plataformas = dados_home()
+    return render_template(
+        "index.html",
+        destaques=[j for j in geral if j["imagem_grande"]][:3],
+        mes=mes,
+        plataformas=plataformas,
+        noticias=buscar_noticias()[:6],
+        ofertas=buscar_ofertas()[:4],
+    )
+
+
+# endereço -> (nome no menu, nome na RAWG)
+MENU_PLATAFORMAS = {"pc": ("PC", "PC"), "ps5": ("PS5", "PlayStation"),
+                    "xbox": ("Xbox", "Xbox"), "switch": ("Nintendo Switch", "Nintendo Switch")}
+
+
+@app.route("/plataforma/<slug>")
+def plataforma(slug):
+    if slug not in MENU_PLATAFORMAS:
+        abort(404)
+    titulo, nome = MENU_PLATAFORMAS[slug]
+    return render_template("plataforma.html", titulo=titulo,
+                           jogos=jogos_da_plataforma(PLATAFORMAS[nome]))
+
+
+@app.route("/jogo/<int:id_jogo>")
+def jogo(id_jogo):
+    j = detalhe(id_jogo)
+    if not j:
+        abort(404)
+    return render_template("jogo.html", j=j)
+
+
 @app.route("/noticias")
 def noticias():
     return render_template("noticias.html", noticias=buscar_noticias())
 
+
+FILTROS = [("", "Todos"), ("pc", "PC"), ("playstation", "PlayStation"),
+           ("xbox", "Xbox"), ("nintendo", "Nintendo")]
+
+
 @app.route("/calendario")
 def calendario():
-    return render_template("calendario.html", jogos=proximos())
+    plat = request.args.get("plataforma", "")
+    q = request.args.get("q", "").strip()
+    jogos = calendario_completo()
+    if plat in {s for s, _ in FILTROS if s}:
+        jogos = [j for j in jogos if plat in j["parents"]]
+    if q:
+        jogos = [j for j in jogos if q.lower() in j["nome"].lower()]
+    meses = [(f"{MESES[m - 1].capitalize()} de {a}", list(g))
+             for (a, m), g in groupby(jogos, key=lambda j: (j["data"].year, j["data"].month))]
+    return render_template("calendario.html", meses=meses, filtros=FILTROS,
+                           plataforma=plat, q=q)
 
-@app.route("/ofertas", methods=["GET", "POST"])
+
+@app.route("/ofertas")
 def ofertas():
-    if request.method == "POST":
-        email = request.form.get("email", "").strip().lower()
-        jogo = request.form.get("jogo", "").strip()
-        if email and jogo:
-            con = conectar()
-            with con:
-                con.execute("INSERT OR IGNORE INTO alertas VALUES (?, ?)", (email, jogo))
-            con.close()
-            flash(f"Alerta salvo para {jogo}.")
-        return redirect(url_for("ofertas"))
-    return render_template("ofertas.html", ofertas=OFERTAS)
+    return render_template("ofertas.html", ofertas=buscar_ofertas())
+
 
 @app.route("/giftcards")
 def giftcards():
     return render_template("giftcards.html", cards=GIFTCARDS)
+
+
+@app.route("/privacidade")
+def privacidade():
+    return render_template("privacidade.html")
+
+
+# ---------- agenda (.ics) ----------
+
+def _ics_texto(t):
+    return t.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", "\\n")
+
+
+def _ics(jogos):
+    agora = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    linhas = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Hypelist//PT-BR//EN",
+              "CALSCALE:GREGORIAN", "X-WR-CALNAME:Hypelist - Lançamentos"]
+    for j in jogos:
+        if not j.get("data"):
+            continue
+        fim = j["data"] + timedelta(days=1)
+        linhas += ["BEGIN:VEVENT", f"UID:jogo-{j['id']}@hypelist", f"DTSTAMP:{agora}",
+                   f"DTSTART;VALUE=DATE:{j['data']:%Y%m%d}", f"DTEND;VALUE=DATE:{fim:%Y%m%d}",
+                   f"SUMMARY:Lançamento: {_ics_texto(j['nome'])}", "END:VEVENT"]
+    linhas.append("END:VCALENDAR")
+    return "\r\n".join(linhas) + "\r\n"
+
+
+def _resposta_ics(jogos, arquivo):
+    return Response(_ics(jogos), mimetype="text/calendar",
+                    headers={"Content-Disposition": f"attachment; filename={arquivo}"})
+
+
+@app.route("/calendario.ics")
+def agenda_geral():
+    return _resposta_ics(calendario_completo(), "hypelist.ics")
+
+
+@app.route("/jogo/<int:id_jogo>/agenda.ics")
+def agenda_jogo(id_jogo):
+    j = detalhe(id_jogo)
+    if not j or not j["data"]:
+        abort(404)
+    return _resposta_ics([j], f"jogo-{id_jogo}.ics")
+
+
+# ---------- alertas (com confirmação e cancelamento) ----------
+
+def _volta():
+    destino = request.form.get("volta", "")
+    seguro = destino.startswith("/") and not destino.startswith("//") and "\\" not in destino
+    return destino if seguro else url_for("ofertas")
+
+
+@app.route("/alerta", methods=["POST"])
+def criar_alerta():
+    email = request.form.get("email", "").strip().lower()[:200]
+    nome_jogo = request.form.get("jogo", "").strip()[:120]
+    if not (EMAIL_OK.match(email) and nome_jogo and request.form.get("aceito")):
+        flash("Informe o jogo, um e-mail válido e aceite a política de privacidade.")
+        return redirect(_volta())
+
+    con = conectar()
+    with con:
+        con.execute("INSERT OR IGNORE INTO alertas_v2 (email, jogo, token, criado) VALUES (?,?,?,?)",
+                    (email, nome_jogo, secrets.token_urlsafe(24),
+                     datetime.now(timezone.utc).isoformat()))
+        linha = con.execute("SELECT token, confirmado FROM alertas_v2 WHERE email=? AND jogo=?",
+                            (email, nome_jogo)).fetchone()
+    con.close()
+
+    if linha["confirmado"]:
+        flash("Esse alerta já está ativo.")
+    else:
+        enviar(email, f"Confirme seu alerta no Hypelist: {nome_jogo}",
+               f"Para receber o aviso quando {nome_jogo} entrar em promoção, confirme aqui:\n"
+               f"{SITE_URL}{url_for('confirmar_alerta', token=linha['token'])}\n\n"
+               f"Se não foi você, ignore esta mensagem.\n"
+               f"Cancelar: {SITE_URL}{url_for('cancelar_alerta', token=linha['token'])}")
+        flash("Enviamos um e-mail para você confirmar o alerta.")
+    return redirect(_volta())
+
+
+def _alterar(token, sql, mensagem):
+    con = conectar()
+    with con:
+        afetadas = con.execute(sql, (token,)).rowcount
+    con.close()
+    flash(mensagem if afetadas else "Link inválido ou já utilizado.")
+    return redirect(url_for("ofertas"))
+
+
+@app.route("/alerta/confirmar/<token>")
+def confirmar_alerta(token):
+    return _alterar(token, "UPDATE alertas_v2 SET confirmado=1 WHERE token=?",
+                    "Alerta confirmado! Avisaremos por e-mail.")
+
+
+@app.route("/alerta/cancelar/<token>")
+def cancelar_alerta(token):
+    return _alterar(token, "DELETE FROM alertas_v2 WHERE token=?",
+                    "Alerta cancelado e e-mail removido.")
+
+
+@app.errorhandler(CSRFError)
+def csrf_erro(_):
+    flash("Sua sessão expirou. Tente de novo.")
+    return redirect(_volta())
+
+
+# ---------- SEO e erros ----------
+
+@app.route("/robots.txt")
+def robots():
+    return Response(f"User-agent: *\nAllow: /\nSitemap: {SITE_URL}/sitemap.xml\n",
+                    mimetype="text/plain")
+
+
+@app.route("/sitemap.xml")
+def sitemap():
+    rotas = ["inicio", "noticias", "calendario", "ofertas", "giftcards", "privacidade"]
+    urls = [SITE_URL + url_for(r) for r in rotas]
+    urls += [SITE_URL + url_for("plataforma", slug=s) for s in MENU_PLATAFORMAS]
+    corpo = "".join(f"<url><loc>{u}</loc></url>" for u in urls)
+    return Response('<?xml version="1.0" encoding="UTF-8"?>'
+                    f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{corpo}</urlset>',
+                    mimetype="application/xml")
+
+
+@app.errorhandler(404)
+def nao_achou(_):
+    return render_template("erro.html", codigo=404, titulo="Página não encontrada",
+                           msg="Esse endereço não existe ou o jogo não foi encontrado."), 404
+
+
+@app.errorhandler(500)
+def erro_interno(_):
+    return render_template("erro.html", codigo=500, titulo="Algo deu errado",
+                           msg="Tente de novo em alguns minutos."), 500
+
 
 if __name__ == "__main__":
     from livereload import Server

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block titulo %}Lançamentos para {{ titulo }} | Hypelist{% endblock %}
+{% block descricao %}Os próximos jogos para {{ titulo }}, com data de lançamento e contagem regressiva.{% endblock %}
+{% block conteudo %}
+<h1>Lançamentos para {{ titulo }}</h1>
+<div class="grade">
+  {% for j in jogos %}
+  <article class="painel">
+    <a href="{{ url_for('jogo', id_jogo=j.id) }}">
+      {% if j.imagem %}<img class="capa" src="{{ j.imagem }}" alt="Capa de {{ j.nome }}" loading="lazy">{% endif %}
+      <h3>{{ j.nome }}</h3>
+    </a>
+    <time datetime="{{ j.data.isoformat() }}">{{ j.data.strftime('%d/%m/%Y') }}</time>
+    <p class="meta">Sai {{ j.faltam|dias }}</p>
+  </article>
+  {% else %}<p class="vazio">Não foi possível carregar os jogos agora. Tente de novo em alguns minutos.</p>{% endfor %}
+</div>
+{% endblock %}

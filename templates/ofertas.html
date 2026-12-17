@@ -1,11 +1,19 @@
 {% extends "base.html" %}{% import "_blocos.html" as b %}
-{% block titulo %}Ofertas | Hypelist{% endblock %}
+{% block titulo %}Ofertas de jogos | Hypelist{% endblock %}
+{% block descricao %}Jogos em promoção na Steam e na Epic Games, atualizados ao longo do dia.{% endblock %}
 {% block conteudo %}
-<h1>Ofertas</h1>{{ b.ofertas(ofertas) }}
+<h1>Ofertas</h1>
+<p class="meta">Preços em dólar (US$). Fonte: CheapShark.</p>
+{{ b.ofertas(ofertas) }}
+
 <h2>Avise-me quando baixar</h2>
-<form method="post" class="painel">
-  <label>Jogo <input name="jogo" required></label>
-  <label>E-mail <input name="email" type="email" required></label>
+<form method="post" action="{{ url_for('criar_alerta') }}" class="painel">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="volta" value="{{ request.path }}">
+  <label>Jogo <input name="jogo" required maxlength="120"></label>
+  <label>E-mail <input name="email" type="email" required autocomplete="email"></label>
+  <label class="aceite"><input type="checkbox" name="aceito" required>
+    Concordo com a <a href="{{ url_for('privacidade') }}">política de privacidade</a>.</label>
   <button class="botao">Criar alerta</button>
 </form>
 {% endblock %}

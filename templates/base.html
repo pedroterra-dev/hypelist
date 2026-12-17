@@ -3,18 +3,39 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titulo %}Hypelist{% endblock %}</title>
+  <title>{% block titulo %}Hypelist | Lançamentos, notícias e ofertas de games{% endblock %}</title>
+  <meta name="description" content="{% block descricao %}Calendário de lançamentos, notícias, ofertas e gift cards de games em um só lugar.{% endblock %}">
+  <meta name="theme-color" content="#110d0c">
+  <meta property="og:site_name" content="Hypelist">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="{{ self.titulo() }}">
+  <meta property="og:description" content="{{ self.descricao() }}">
+  {% block og_imagem %}{% endblock %}
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e8571f'/%3E%3Ctext x='16' y='24' font-size='22' font-weight='800' text-anchor='middle' fill='%23110d0c' font-family='Arial'%3EH%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<div class="pagina">
+<aside class="lateral-menu">
+  <nav aria-label="Plataformas" style="display:contents">
+  {% set atual = request.view_args.get('slug') if request.view_args else none %}
+  <a href="{{ url_for('inicio') }}" {% if request.endpoint == 'inicio' %}class="ativo"{% endif %}>
+    <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Início</a>
+  {% for slug, nome in [('pc','PC'),('ps5','PS5'),('xbox','Xbox'),('switch','Nintendo Switch')] %}
+  <a href="{{ url_for('plataforma', slug=slug) }}" {% if atual == slug %}class="ativo"{% endif %}>
+    <svg viewBox="0 0 24 24">{% if slug == 'pc' %}<path d="M3 4h18v12H3zM8 21h8M12 16v5"/>{% elif slug == 'switch' %}<path d="M10 3H7a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h3zM14 3h3a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-3z"/>{% else %}<path d="M7 7h10a5 5 0 0 1 5 7c-1 5-4 4-6 1H8c-2 3-5 4-6-1a5 5 0 0 1 5-7zM6 11h4M8 9v4"/>{% endif %}</svg>{{ nome }}</a>
+  {% endfor %}
+  </nav>
+</aside>
 <div class="moldura">
   <header>
     <a class="logo" href="/">HYPELIST</a>
-    <nav>
+    <nav aria-label="Principal">
       {% for rota, nome in [('noticias','Notícias'),('calendario','Calendário'),('ofertas','Ofertas'),('giftcards','Gift cards')] %}
-      <a href="{{ url_for(rota) }}" {% if request.endpoint == rota %}class="ativo"{% endif %}>{{ nome }}</a>
+      <a href="{{ url_for(rota) }}" {% if request.endpoint == rota %}class="ativo" aria-current="page"{% endif %}>{{ nome }}</a>
       {% endfor %}
     </nav>
     <a class="botao-topo" href="{{ url_for('ofertas') }}">Criar alerta</a>
@@ -25,18 +46,20 @@
     <span class="agora">Agora</span>
     <div class="faixa">
       <div class="trilho-ticker">
-        {% for _ in range(2) %}{% for n in ticker %}<span>{{ n.titulo }}</span>{% endfor %}{% endfor %}
+        {% for copia in range(2) %}{% for n in ticker %}<a href="{{ n.link }}" target="_blank" rel="noopener noreferrer" {% if copia %}aria-hidden="true" tabindex="-1"{% endif %}>{{ n.titulo }}</a>{% endfor %}{% endfor %}
       </div>
     </div>
   </div>
   {% endif %}
 
-  <main>
-    {% for msg in get_flashed_messages() %}<p class="aviso">{{ msg }}</p>{% endfor %}
+  <main id="conteudo">
+    {% for msg in get_flashed_messages() %}<p class="aviso" role="status">{{ msg }}</p>{% endfor %}
     {% block conteudo %}{% endblock %}
   </main>
-  <footer>Hypelist, 2026. Dados de jogos: <a href="https://rawg.io">RAWG</a>.
-    Notícias: {% for f in fontes %}<a href="{{ f.site }}" target="_blank" rel="noopener noreferrer">{{ f.fonte }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.</footer>
+  <footer>Hypelist, 2026. Dados de jogos: <a href="https://rawg.io">RAWG</a>. Ofertas: CheapShark.
+    Notícias: {% for f in fontes %}<a href="{{ f.site }}" target="_blank" rel="noopener noreferrer">{{ f.fonte }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.
+    · <a href="{{ url_for('privacidade') }}">Privacidade</a></footer>
+</div>
 </div>
 </body>
 </html>

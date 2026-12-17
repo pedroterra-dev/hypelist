@@ -19,8 +19,9 @@ nav a:hover,nav a.ativo{color:var(--laranja)}
 .faixa{overflow:hidden;flex:1;-webkit-mask-image:linear-gradient(to right,transparent,#000 48px);mask-image:linear-gradient(to right,transparent,#000 48px)}
 .trilho-ticker{display:inline-flex;white-space:nowrap;animation:passar 40s linear infinite}
 .trilho-ticker:hover{animation-play-state:paused}
-.trilho-ticker span{font-size:.75rem;font-weight:700;font-stretch:115%;letter-spacing:.1em;text-transform:uppercase;color:#cfc6bf}
-.trilho-ticker span::after{content:"·";padding:0 28px}
+.trilho-ticker a{font-size:.75rem;font-weight:700;font-stretch:115%;letter-spacing:.1em;text-transform:uppercase;color:#cfc6bf}
+.trilho-ticker a:hover{color:var(--laranja)}
+.trilho-ticker a::after{content:"·";padding:0 28px;color:var(--mudo)}
 @keyframes passar{to{transform:translateX(-50%)}}
 
 main{padding:0 var(--recuo) 40px}
@@ -104,3 +105,97 @@ input{display:block;width:100%;max-width:360px;padding:8px;background:var(--fund
 .painel h3 a:hover{color:var(--laranja)}
 .painel .meta{margin-top:12px}
 .grade .vazio{grid-column:1/-1}
+
+/* ===== página de notícias ===== */
+.grade-noticias{grid-template-columns:repeat(3,minmax(0,1fr))}
+.noticia{position:relative;display:flex;flex-direction:column}
+.noticia[hidden]{display:none}
+.noticia:hover{border-color:var(--laranja)}
+.noticia .foto{position:relative;aspect-ratio:16/9;display:grid;place-items:center;background:var(--linha);color:var(--mudo);margin-bottom:12px}
+.noticia .foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.noticia .corpo{display:flex;flex-direction:column;flex:1;min-width:0}
+.noticia .tag{align-self:flex-start}
+.noticia h3,.noticia .chamada{display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.noticia h3{-webkit-line-clamp:3}
+.noticia .chamada{-webkit-line-clamp:2}
+.noticia h3 a::after{content:"";position:absolute;inset:0}
+.noticia h3 a:focus-visible{outline:none}
+.noticia:focus-within{outline:2px solid var(--laranja)}
+.noticia .meta{margin-top:auto;padding-top:12px}
+
+/* manchete e laterais (só na página Notícias) */
+.noticia.manchete{order:-2;grid-column:span 2;grid-row:span var(--linhas)}
+.manchete .foto{flex:1;min-height:320px;aspect-ratio:auto}
+.manchete .corpo{flex:none}
+.manchete h3{font-size:2rem}
+.noticia.lado{order:-1;flex-direction:row;gap:14px;padding:14px}
+.lado .foto{flex:none;width:36%;aspect-ratio:4/3;align-self:flex-start;margin:0;font-size:.7rem;text-align:center}
+.lado h3{font-size:1rem}
+.lado .chamada{display:none}
+
+/* filtros */
+.filtros{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.filtro{padding:6px 18px;background:transparent;color:var(--texto);border:1px solid var(--linha);font:700 .8rem Archivo,sans-serif;font-stretch:115%;letter-spacing:.1em;text-transform:uppercase;cursor:pointer}
+.filtro.ativo{background:var(--laranja);border-color:var(--laranja);color:#fff}
+#ver-mais{display:block;margin:24px auto 0}
+#ver-mais[hidden]{display:none}
+
+@media (max-width:900px){
+  .grade-noticias{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .noticia.manchete{grid-row:auto}
+}
+@media (max-width:600px){
+  .grade-noticias{grid-template-columns:minmax(0,1fr)}
+  .noticia.manchete{grid-column:auto}
+  .manchete .foto{flex:none;min-height:0;aspect-ratio:16/9}
+  .manchete h3{font-size:1.4rem}
+}
+
+
+/* ===== menu lateral ===== */
+.pagina{display:grid;grid-template-columns:220px minmax(0,1fr);gap:14px;align-items:start}
+.pagina .moldura{width:100%}
+.lateral-menu{position:sticky;top:14px;display:flex;flex-direction:column;gap:6px;min-height:calc(100vh - 28px);padding:18px 12px;background:var(--painel);border:1px solid var(--linha)}
+.lateral-menu a{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:8px;font-weight:600}
+.lateral-menu a:hover{background:var(--linha)}
+.lateral-menu a.ativo{background:var(--laranja);color:#fff}
+.lateral-menu svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+@media (max-width:900px){
+  .pagina{grid-template-columns:minmax(0,1fr)}
+  .lateral-menu{position:static;min-height:0;flex-direction:row;overflow-x:auto;padding:8px}
+  .lateral-menu a{white-space:nowrap}
+}
+/* ===== contraste e acessibilidade ===== */
+.tag,.botao,.botao-topo,.agora,.filtro.ativo,.lateral-menu a.ativo{color:#110d0c}
+[hidden]{display:none!important}
+.pular{position:absolute;left:-9999px;top:8px}
+.pular:focus{left:8px;z-index:99;background:var(--laranja);color:#110d0c;padding:8px 14px;font-weight:700}
+@media (prefers-reduced-motion:reduce){.trilho-ticker{animation:none}.cartao{transition:none}}
+
+/* ===== vitrine, busca, filtros ===== */
+a.cartao{display:block}
+.seta:disabled{opacity:.3;cursor:default}
+.busca{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
+.busca .botao{margin-top:0}
+a.filtro{display:inline-block}
+.breve{border-color:var(--laranja)}
+.linha h3 a:hover{color:var(--laranja)}
+
+/* ===== formulários ===== */
+input[type=checkbox]{display:inline-block;width:auto;margin-right:8px}
+.aceite{font-size:.9rem;color:var(--mudo)}
+.aceite a{text-decoration:underline}
+.oferta .botao{margin-top:12px}
+
+/* ===== página do jogo e textos ===== */
+.jogo-topo{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:center;margin-top:40px}
+.jogo-topo h1{margin-top:0}
+.jogo-capa{width:100%;aspect-ratio:16/9;object-fit:cover}
+.ficha{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:28px 0}
+.ficha dt{color:var(--mudo);font-size:.8rem;text-transform:uppercase;letter-spacing:.1em}
+.ficha a{text-decoration:underline;word-break:break-all}
+.sobre p{max-width:70ch;margin-bottom:12px}
+.jogo video{width:100%;max-width:900px;aspect-ratio:16/9;background:#000}
+.galeria{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.galeria img{width:100%;aspect-ratio:16/9;object-fit:cover}
+@media (max-width:800px){.jogo-topo{grid-template-columns:1fr}}

@@ -3,106 +3,179 @@ import os
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
 
 ARQUIVO_CHAVE = Path(__file__).with_name("chave_rawg.txt")
 PLATAFORMAS = {"PC": 1, "PlayStation": 2, "Xbox": 3, "Nintendo Switch": 7}
 
-TIMEOUT = 5            # segundos de espera por chamada à RAWG
-TTL_OK = 3600          # dados bons ficam 1 hora no cache
-TTL_ERRO = 300         # depois de uma falha, só tenta de novo após 5 minutos
+TIMEOUT = 5
+TTL_OK = 3600       # dados bons ficam 1 hora
+TTL_ERRO = 300      # depois de falha, tenta de novo em 5 minutos
+MAX_CACHE = 400
 
-cache = {}             # chave -> (hora, jogos, deu_certo)
+cache = {}          # chave -> {"hora", "dados", "ok"}
+atualizando = set()
 trava = threading.Lock()
 
 
+def hoje():
+    return datetime.now(ZoneInfo("America/Sao_Paulo")).date()
+
+
 def ler_chave():
-    """Prefere a variável de ambiente RAWG_API_KEY; usa o arquivo como alternativa."""
     chave = os.environ.get("RAWG_API_KEY", "").strip()
     if chave:
         return chave
     if ARQUIVO_CHAVE.exists():
         return ARQUIVO_CHAVE.read_text(encoding="utf-8-sig").strip()
-    raise RuntimeError("Chave da RAWG não encontrada: defina RAWG_API_KEY ou crie chave_rawg.txt")
+    raise RuntimeError("Chave da RAWG não encontrada: defina RAWG_API_KEY no .env")
 
 
-def buscar(plataforma=None, quantos=24):
-    hoje = date.today()
-    params = {
-        "key": ler_chave(),
-        "dates": f"{hoje},{hoje + timedelta(days=365)}",
-        "ordering": "-added",
-        "page_size": quantos,
-    }
-    if plataforma:
-        params["parent_platforms"] = plataforma
-    pedido = Request(f"https://api.rawg.io/api/games?{urlencode(params)}",
+def miniatura(url, largura=600, altura=400):
+    """Pede à RAWG uma versão menor da imagem (carrega bem mais rápido)."""
+    if url and "/media/games/" in url:
+        return url.replace("/media/games/", f"/media/crop/{largura}/{altura}/games/", 1)
+    return url
+
+
+def _get(caminho, **params):
+    params["key"] = ler_chave()
+    pedido = Request(f"https://api.rawg.io/api/{caminho}?{urlencode(params)}",
                      headers={"User-Agent": "Hypelist"})
     with urlopen(pedido, timeout=TIMEOUT) as resposta:
-        dados = json.load(resposta)
+        return json.load(resposta)
 
+
+# ---------- buscas ----------
+
+def buscar(plataforma=None, quantos=24, paginas=1, dias=365):
+    inicio = hoje()
     jogos = []
-    for j in dados["results"]:
-        if not j.get("released"):
-            continue
-        data = date.fromisoformat(j["released"])
-        jogos.append({
-            "nome": j["name"],
-            "data": data,
-            "imagem": j.get("background_image"),
-            "plataforma": ", ".join(p["platform"]["name"] for p in j.get("platforms") or []),
-            "faltam": (data - hoje).days,
-        })
+    for pagina in range(1, paginas + 1):
+        params = {
+            "dates": f"{inicio},{inicio + timedelta(days=dias)}",
+            "ordering": "-added",
+            "page_size": min(quantos, 40),
+            "page": pagina,
+        }
+        if plataforma:
+            params["parent_platforms"] = plataforma
+        dados = _get("games", **params)
+        for j in dados["results"]:
+            if not j.get("released"):
+                continue
+            data = date.fromisoformat(j["released"])
+            jogos.append({
+                "id": j["id"],
+                "nome": j["name"],
+                "data": data,
+                "imagem": miniatura(j.get("background_image")),
+                "imagem_grande": j.get("background_image"),
+                "plataforma": ", ".join(p["platform"]["name"] for p in j.get("platforms") or []),
+                "parents": [p["platform"]["slug"] for p in j.get("parent_platforms") or []],
+                "faltam": (data - inicio).days,
+            })
+        if not dados.get("next"):
+            break
     return sorted(jogos, key=lambda j: j["data"])
 
 
-def _fresco(chave):
-    item = cache.get(chave)
-    if not item:
-        return False
-    hora, _, deu_certo = item
-    return time.time() - hora < (TTL_OK if deu_certo else TTL_ERRO)
-
-
-def _atualizar(chave, args):
+def _opcional(caminho, **params):
     try:
-        cache[chave] = (time.time(), buscar(*args), True)
+        return _get(caminho, **params).get("results", [])
+    except Exception:
+        return []
+
+
+def buscar_detalhe(id_jogo):
+    j = _get(f"games/{id_jogo}")
+    fotos = _opcional(f"games/{id_jogo}/screenshots", page_size=6)
+    videos = _opcional(f"games/{id_jogo}/movies")
+    video = ""
+    if videos:
+        arquivos = videos[0].get("data") or {}
+        video = arquivos.get("max") or arquivos.get("480") or ""
+    data = date.fromisoformat(j["released"]) if j.get("released") else None
+    return {
+        "id": j["id"],
+        "nome": j["name"],
+        "descricao": (j.get("description_raw") or "").strip(),
+        "data": data,
+        "faltam": (data - hoje()).days if data else None,
+        "imagem": j.get("background_image"),
+        "nota": j.get("metacritic"),
+        "site": j.get("website") or "",
+        "generos": [g["name"] for g in j.get("genres") or []],
+        "plataformas": [p["platform"]["name"] for p in j.get("platforms") or []],
+        "devs": [d["name"] for d in j.get("developers") or []],
+        "publishers": [p["name"] for p in j.get("publishers") or []],
+        "fotos": [f["image"] for f in fotos if f.get("image")],
+        "video": video,
+    }
+
+
+# ---------- cache que não trava a visita ----------
+
+def _atualizar(chave, func, args, vazio):
+    try:
+        dados, ok = func(*args), True
     except Exception as erro:
         print(f"Erro na RAWG ({chave}): {erro!r}")
-        # Guarda a falha para não tentar a cada visita e mantém os dados antigos, se houver.
-        antigos = cache.get(chave, (0, [], False))[1]
-        cache[chave] = (time.time(), antigos, False)
-
-
-def obter(pedidos):
-    """pedidos: {chave: argumentos}. Atualiza em paralelo só o que está vencido."""
+        dados, ok = cache.get(chave, {}).get("dados", vazio), False
     with trava:
-        vencidos = {c: a for c, a in pedidos.items() if not _fresco(c)}
-        if vencidos:
-            with ThreadPoolExecutor(max_workers=len(vencidos)) as pool:
-                for c, a in vencidos.items():
-                    pool.submit(_atualizar, c, a)
-    return {c: cache[c][1] for c in pedidos}
+        cache[chave] = {"hora": time.time(), "dados": dados, "ok": ok}
+        atualizando.discard(chave)
+        if len(cache) > MAX_CACHE:
+            for velha in sorted(cache, key=lambda c: cache[c]["hora"])[:MAX_CACHE // 4]:
+                del cache[velha]
+    return dados
 
 
-def _pedidos_plataformas():
-    return {nome: (numero, 8) for nome, numero in PLATAFORMAS.items()}
+def pegar(chave, func, args=(), vazio=None):
+    """Primeira vez: espera. Depois: devolve o cache na hora e atualiza ao fundo."""
+    item = cache.get(chave)
+    if item is None:
+        return _atualizar(chave, func, args, vazio)
+    if time.time() - item["hora"] >= (TTL_OK if item["ok"] else TTL_ERRO):
+        with trava:
+            ja_atualizando = chave in atualizando
+            atualizando.add(chave)
+        if not ja_atualizando:
+            threading.Thread(target=_atualizar, args=(chave, func, args, vazio),
+                             daemon=True).start()
+    return item["dados"]
 
 
-def proximos():
-    return obter({"geral": ()})["geral"]
+def obter_varios(pedidos):
+    """pedidos: {chave: (func, args, vazio)}. Busca tudo em paralelo."""
+    with ThreadPoolExecutor(max_workers=len(pedidos)) as pool:
+        futuros = {c: pool.submit(pegar, c, *p) for c, p in pedidos.items()}
+        return {c: f.result() for c, f in futuros.items()}
 
 
-def por_plataforma():
-    return obter(_pedidos_plataformas())
+# ---------- funções usadas pelo app ----------
+
+def home():
+    pedidos = {
+        "geral-24": (buscar, (None, 24), []),
+        "mes": (buscar, (None, 8, 1, 30), []),
+        **{f"plat-{nome}": (buscar, (numero, 8), []) for nome, numero in PLATAFORMAS.items()},
+    }
+    d = obter_varios(pedidos)
+    return d["geral-24"], d["mes"], {nome: d[f"plat-{nome}"] for nome in PLATAFORMAS}
 
 
-def tudo():
-    """Home: busca a lista geral e as 4 plataformas juntas, em paralelo."""
-    pedidos = {"geral": (), **_pedidos_plataformas()}
-    dados = obter(pedidos)
-    geral = dados.pop("geral")
-    return geral, dados
+def jogos_da_plataforma(numero):
+    return pegar(f"plat-{numero}-40", buscar, (numero, 40), [])
+
+
+def calendario_completo():
+    return pegar("calendario", buscar, (None, 40, 3), [])
+
+
+def detalhe(id_jogo):
+    return pegar(f"jogo-{id_jogo}", buscar_detalhe, (id_jogo,), None)

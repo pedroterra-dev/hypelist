@@ -1,114 +1,137 @@
 {% extends "base.html" %}{% import "_blocos.html" as b %}
+{% block descricao %}Os próximos lançamentos de games, notícias, ofertas e gift cards em um só lugar.{% endblock %}
 {% block conteudo %}
 {% if destaques %}
 {% set d = destaques[0] %}
 <section class="destaque">
-  <a class="principal" href="{{ url_for('calendario') }}">
-    {% if d.imagem %}<img class="fundo" src="{{ d.imagem }}" alt="">{% endif %}
+  <a class="principal" href="{{ url_for('jogo', id_jogo=d.id) }}">
+    <img class="fundo" src="{{ d.imagem_grande }}" alt="" fetchpriority="high">
     <div class="texto">
       <div class="tags">
         <span class="tag">Lançamento</span>
-        {% if d.plataforma %}{% for p in d.plataforma.split(', ')[:2] %}<span class="tag contorno">{{ p }}</span>{% endfor %}{% endif %}
+        {% for p in d.plataforma.split(', ')[:2] if d.plataforma %}<span class="tag contorno">{{ p }}</span>{% endfor %}
       </div>
       <h1>{{ d.nome }}</h1>
-      <p class="resumo">{% if d.faltam == 0 %}Sai hoje.{% else %}Chega em {{ d.faltam }} dias, no dia {{ d.data.strftime('%d/%m/%Y') }}.{% endif %}</p>
+      <p class="resumo">Sai {{ d.faltam|dias }}, em {{ d.data.strftime('%d/%m/%Y') }}.</p>
     </div>
   </a>
-
   <div class="laterais">
     {% for s in destaques[1:3] %}
-    <a class="lateral" href="{{ url_for('calendario') }}">
-      {% if s.imagem %}<img src="{{ s.imagem }}" alt="Capa de {{ s.nome }}">{% endif %}
+    <a class="lateral" href="{{ url_for('jogo', id_jogo=s.id) }}">
+      <img src="{{ s.imagem }}" alt="Capa de {{ s.nome }}" loading="lazy">
       <div class="tags">
         <span class="tag">Lançamento</span>
-        {% if s.plataforma %}{% for p in s.plataforma.split(', ')[:1] %}<span class="tag contorno">{{ p }}</span>{% endfor %}{% endif %}
+        {% for p in s.plataforma.split(', ')[:1] if s.plataforma %}<span class="tag contorno">{{ p }}</span>{% endfor %}
       </div>
       <h3>{{ s.nome }}</h3>
-      <p class="meta">{{ s.data.strftime('%d/%m/%Y') }} · {% if s.faltam == 0 %}sai hoje{% else %}faltam {{ s.faltam }} dias{% endif %}</p>
+      <p class="meta">{{ s.data.strftime('%d/%m/%Y') }} · sai {{ s.faltam|dias }}</p>
     </a>
     {% endfor %}
   </div>
 </section>
 {% endif %}
-<h2>Próximos lançamentos</h2>
 
-<div class="abas">
-  {% for nome in secoes %}
-      <button type="button" class="aba{% if loop.first %} ativa{% endif %}" data-alvo="v{{ loop.index0 }}" data-plataforma="{{ nome|lower|replace(' ', '-') }}">{{ nome }}</button>
+{% if mes %}
+<h2>Chegando nos próximos 30 dias</h2>
+<div class="grade">
+  {% for j in mes[:4] %}
+  <article class="painel">
+    <a href="{{ url_for('jogo', id_jogo=j.id) }}">
+      {% if j.imagem %}<img class="capa" src="{{ j.imagem }}" alt="Capa de {{ j.nome }}" loading="lazy">{% endif %}
+      <h3>{{ j.nome }}</h3>
+    </a>
+    <time datetime="{{ j.data.isoformat() }}">{{ j.data.strftime('%d/%m/%Y') }}</time>
+    <p class="meta">Sai {{ j.faltam|dias }}</p>
+  </article>
   {% endfor %}
 </div>
+{% endif %}
 
-{% for nome, lista in secoes.items() %}
-<div class="vitrine" id="v{{ loop.index0 }}" {% if not loop.first %}hidden{% endif %}>
-  {% if lista %}
-  <button class="seta esq" type="button" aria-label="Anterior">‹</button>
+<h2>Próximos lançamentos por plataforma</h2>
+<div class="abas">
+  {% for nome in plataformas %}
+  <button type="button" class="aba {% if loop.first %}ativa{% endif %}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ nome }}</button>
+  {% endfor %}
+</div>
+{% for nome, lista in plataformas.items() %}
+<div class="vitrine" tabindex="0" aria-label="Próximos lançamentos para {{ nome }}" {% if not loop.first %}hidden{% endif %}>
+  <button type="button" class="seta esq" aria-label="Anterior">‹</button>
   <div class="palco">
     {% for j in lista %}
-    <article class="painel cartao">
-      {% if j.imagem %}<img class="capa" src="{{ j.imagem }}" alt="Capa de {{ j.nome }}">{% endif %}
+    <a class="cartao painel" href="{{ url_for('jogo', id_jogo=j.id) }}" style="--d:{{ loop.index0 }}">
+      {% if j.imagem %}<img class="capa" src="{{ j.imagem }}" alt="Capa de {{ j.nome }}" loading="lazy">{% endif %}
       <h3>{{ j.nome }}</h3>
-      <time>{{ j.data.strftime('%d/%m/%Y') }}</time>
-      <p>{% if j.faltam == 0 %}Sai hoje{% else %}Faltam {{ j.faltam }} dias{% endif %}</p>
-    </article>
-    {% endfor %}
+      <time datetime="{{ j.data.isoformat() }}">{{ j.data.strftime('%d/%m/%Y') }}</time>
+      <p class="meta">Sai {{ j.faltam|dias }}</p>
+    </a>
+    {% else %}<p class="vazio">Não foi possível carregar os jogos agora.</p>{% endfor %}
   </div>
-  <button class="seta dir" type="button" aria-label="Próximo">›</button>
-  {% else %}
-  <p class="vazio">Nenhum lançamento encontrado para {{ nome }}.</p>
-  {% endif %}
+  <button type="button" class="seta dir" aria-label="Próximo">›</button>
 </div>
 {% endfor %}
 
-<script>
-  const vitrines = [...document.querySelectorAll(".vitrine")].map(el => {
-    const cartoes = [...el.querySelectorAll(".cartao")];
-    const n = cartoes.length;
-    let ativo = 0;
+<h2>Últimas notícias</h2>
+{{ b.noticias(noticias) }}
+<a class="botao" href="{{ url_for('noticias') }}">Ver todas as notícias</a>
 
-    function render() {
+{% if ofertas %}
+<h2>Ofertas em destaque</h2>
+{{ b.ofertas(ofertas) }}
+<a class="botao" href="{{ url_for('ofertas') }}">Ver todas as ofertas</a>
+{% endif %}
+
+<script>
+(function () {
+  const abas = [...document.querySelectorAll(".abas .aba")];
+  const vitrines = [...document.querySelectorAll(".vitrine")];
+
+  vitrines.forEach(v => {
+    const cartoes = [...v.querySelectorAll(".cartao")];
+    const esq = v.querySelector(".esq"), dir = v.querySelector(".dir");
+    let atual = 0, x0 = null;
+
+    function desenhar() {
       cartoes.forEach((c, i) => {
-        let d = (i - ativo) % n;
-        if (d > n / 2) d -= n;
-        if (d < -n / 2) d += n;
+        const d = i - atual;
         c.style.setProperty("--d", d);
         c.classList.toggle("centro", d === 0);
-        c.classList.toggle("oculto", Math.abs(d) > 1);
+        c.classList.toggle("oculto", Math.abs(d) > 2);
+        c.tabIndex = Math.abs(d) > 2 ? -1 : 0;
       });
+      esq.disabled = atual === 0;
+      dir.disabled = atual >= cartoes.length - 1;
     }
-    function ir(delta) { ativo = (ativo + delta + n) % n; render(); }
-
-    if (n) {
-      el.querySelector(".dir").onclick = () => ir(1);
-      el.querySelector(".esq").onclick = () => ir(-1);
-      cartoes.forEach((c, i) => c.addEventListener("click", () => { ativo = i; render(); }));
-
-      let x0 = null;
-      el.addEventListener("touchstart", e => x0 = e.touches[0].clientX, { passive: true });
-      el.addEventListener("touchend", e => {
-        if (x0 === null) return;
-        const dx = e.changedTouches[0].clientX - x0;
-        if (Math.abs(dx) > 40) ir(dx < 0 ? 1 : -1);
-        x0 = null;
-      });
-      render();
+    function ir(n) {
+      atual = Math.min(cartoes.length - 1, Math.max(0, atual + n));
+      desenhar();
     }
-    return { el, n, ir };
-  });
 
-  // trocar de aba
-  document.querySelectorAll(".aba").forEach(aba => {
-    aba.addEventListener("click", () => {
-      document.querySelectorAll(".aba").forEach(a => a.classList.toggle("ativa", a === aba));
-      vitrines.forEach(v => v.el.hidden = v.el.id !== aba.dataset.alvo);
+    esq.onclick = () => ir(-1);
+    dir.onclick = () => ir(1);
+    cartoes.forEach((c, i) => c.addEventListener("click", e => {
+      if (i !== atual) { e.preventDefault(); atual = i; desenhar(); }
+    }));
+    v.addEventListener("keydown", e => {
+      if (e.key === "ArrowLeft") ir(-1);
+      if (e.key === "ArrowRight") ir(1);
     });
+    v.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+    v.addEventListener("touchend", e => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 40) ir(dx < 0 ? 1 : -1);
+      x0 = null;
+    });
+    desenhar();
   });
 
-  // avanço automático só na aba visível
-  setInterval(() => {
-    const atual = vitrines.find(v => !v.el.hidden);
-    if (atual && atual.n > 1 && !atual.el.matches(":hover")) atual.ir(1);
-  }, 3500);
+  abas.forEach((aba, i) => aba.onclick = () => {
+    abas.forEach(a => {
+      a.classList.toggle("ativa", a === aba);
+      a.setAttribute("aria-pressed", a === aba);
+    });
+    vitrines.forEach((v, j) => v.hidden = j !== i);
+  });
+})();
 </script>
-<h2>Últimas notícias</h2>{{ b.noticias(noticias) }}
-<h2>Descontos</h2>{{ b.ofertas(ofertas) }}
 {% endblock %}

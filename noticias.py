@@ -2,7 +2,7 @@ import html
 import re
 import threading
 import time
-import xml.etree.ElementTree as ET
+from defusedxml.ElementTree import fromstring
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -22,6 +22,24 @@ FEEDS = [
 PALAVRAS_BLOQUEADAS = ["filme", "filmes", "cinema", "cinemas", "netflix", "hbo max",
                        "disney+", "prime video", "bilheteria"]
 
+# Notícias com estas palavras no título vão para a categoria "Hardware".
+PALAVRAS_HARDWARE = ["monitor", "processador", "placa de vídeo", "placa-mãe", "gpu", "cpu",
+                     "amd", "intel", "nvidia", "geforce", "radeon", "ryzen", "notebook",
+                     "ssd", "headset", "teclado", "mouse", "geekbench", "smartphone", "oled"]
+HARDWARE = re.compile(
+    r"(?<!\w)(?:" + "|".join(re.escape(p) for p in PALAVRAS_HARDWARE) + r")(?!\w)",
+    re.IGNORECASE)
+PALAVRAS_PLATAFORMA = {
+    "PlayStation": ["playstation", "ps5", "ps4", "ps plus"],
+    "Xbox": ["xbox", "game pass"],
+    "Nintendo": ["nintendo", "switch", "zelda", "mario", "pokémon", "pokemon"],
+    "PC": ["steam", "epic games", "pc"],
+}
+PLATAFORMA_RX = {
+    nome: re.compile(r"(?<!\w)(?:" + "|".join(re.escape(p) for p in palavras) + r")(?!\w)",
+                     re.IGNORECASE)
+    for nome, palavras in PALAVRAS_PLATAFORMA.items()
+}
 TIMEOUT = 5              # segundos de espera por feed
 TTL_OK = 900             # notícias ficam 15 minutos no cache
 TTL_ERRO = 300           # depois de uma falha, só tenta de novo em 5 minutos
@@ -135,6 +153,7 @@ def _ler_item(item, feed):
         "data": _data(_texto(item, "pubDate", NS_ATOM + "published",
                              NS_ATOM + "updated", NS_DC + "date")),
         "fonte": feed["fonte"],
+        "categoria": "Hardware" if HARDWARE.search(titulo) else "Jogos",
     }
 
 
@@ -152,7 +171,7 @@ def _baixar(feed):
     })
     with urlopen(pedido, timeout=TIMEOUT) as resposta:
         conteudo = resposta.read(MAX_BYTES)
-    raiz = ET.fromstring(conteudo.lstrip())
+    raiz = fromstring(conteudo.lstrip())
     itens = raiz.findall(".//item") + raiz.findall(f".//{NS_ATOM}entry")
     noticias = []
     for item in itens:

@@ -1,3 +1,33 @@
-{% extends "base.html" %}{% import "_blocos.html" as b %}
-{% block titulo %}Calendário de lançamentos | Hypelist{% endblock %}
-{% block conteudo %}<h1>Calendário de lançamentos</h1>{{ b.calendario(jogos) }}{% endblock %}
+{% extends "base.html" %}
+{% block titulo %}Calendário de lançamentos de games | Hypelist{% endblock %}
+{% block descricao %}Datas de lançamento dos próximos jogos para PC, PlayStation, Xbox e Nintendo, mês a mês.{% endblock %}
+{% block conteudo %}
+<h1>Calendário de lançamentos</h1>
+<form class="busca" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Buscar jogo…" aria-label="Buscar jogo">
+  {% if plataforma %}<input type="hidden" name="plataforma" value="{{ plataforma }}">{% endif %}
+  <button class="botao">Buscar</button>
+</form>
+<div class="filtros">
+  {% for slug, nome in filtros %}
+  <a class="filtro {% if slug == plataforma %}ativo{% endif %}" href="{{ url_for('calendario', plataforma=slug or None, q=q or None) }}">{{ nome }}</a>
+  {% endfor %}
+  <a class="filtro" href="{{ url_for('agenda_geral') }}">Baixar agenda (.ics)</a>
+</div>
+
+{% for titulo, lista in meses %}
+<h2>{{ titulo }}</h2>
+<ul class="linha">
+  {% for j in lista %}
+  <li class="painel {% if j.faltam <= 7 %}breve{% endif %}">
+    <time datetime="{{ j.data.isoformat() }}">{{ j.data.strftime('%d/%m') }}</time>
+    <div>
+      <h3><a href="{{ url_for('jogo', id_jogo=j.id) }}">{{ j.nome }}</a></h3>
+      <p class="meta">{{ j.plataforma }}</p>
+    </div>
+    <strong>{{ j.faltam|dias }}</strong>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}<p class="vazio">Nenhum lançamento encontrado.</p>{% endfor %}
+{% endblock %}
