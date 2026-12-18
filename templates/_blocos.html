@@ -2,7 +2,7 @@
 <div class="grade grade-noticias">{% for n in lista %}
   <article class="painel noticia" data-fonte="{{ n.fonte }}" data-categoria="{{ n.categoria }}" data-plataformas="{{ n.plataformas }}">
     <div class="foto"><span>{{ n.fonte }}</span>
-      {% if n.imagem %}<img src="{{ n.imagem }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
+      <img src="{{ n.imagem }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
     </div>
     <div class="corpo">
       <span class="tag">{{ n.fonte }}</span>

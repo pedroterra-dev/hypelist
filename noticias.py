@@ -6,6 +6,7 @@ from defusedxml.ElementTree import fromstring
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from urllib.parse import urljoin
 from urllib.request import Request, urlopen
 
 # Para adicionar outro site, copie uma linha e troque os dados.
@@ -59,6 +60,49 @@ BLOQUEIO = re.compile(
 cache = {}               # fonte -> (hora, noticias, deu_certo)
 trava = threading.Lock()
 
+# ---------- imagem de reserva (og:image da própria matéria) ----------
+# Quando o feed não traz imagem, abrimos a matéria e pegamos a imagem de compartilhamento.
+
+OG_TIMEOUT = 4
+OG_BYTES = 300_000
+OG_CACHE = {}            # link -> endereço da imagem ('' se a matéria não tem)
+META_RX = re.compile(r"<meta\s[^>]*>", re.I)
+ATTR_RX = re.compile(r"""([a-zA-Z:_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
+
+
+def _og_imagem(link):
+    if link in OG_CACHE:
+        return OG_CACHE[link]
+    achada = ""
+    try:
+        pedido = Request(link, headers={"User-Agent": "Mozilla/5.0 (compatible; Hypelist/1.0)",
+                                        "Accept": "text/html"})
+        with urlopen(pedido, timeout=OG_TIMEOUT) as resposta:
+            trecho = resposta.read(OG_BYTES).decode("utf-8", errors="ignore")
+        for tag in META_RX.findall(trecho):
+            attrs = {m.group(1).lower(): html.unescape(m.group(2) if m.group(2) is not None else m.group(3))
+                     for m in ATTR_RX.finditer(tag)}
+            nome = (attrs.get("property") or attrs.get("name") or "").lower()
+            if nome in ("og:image", "og:image:url", "twitter:image") and attrs.get("content"):
+                achada = _url(urljoin(link, attrs["content"]))
+                if achada:
+                    break
+    except Exception as erro:
+        print(f"Sem imagem de reserva para {link}: {erro!r}")
+        return ""                     # falha de rede: não guarda, tenta de novo depois
+    if len(OG_CACHE) > 500:
+        OG_CACHE.clear()
+    OG_CACHE[link] = achada
+    return achada
+
+
+def _completar_imagens(noticias):
+    faltando = [n for n in noticias[:15] if not n["imagem"]]
+    if not faltando:
+        return
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for n, imagem in zip(faltando, pool.map(lambda x: _og_imagem(x["link"]), faltando)):
+            n["imagem"] = imagem
 
 # ---------- leitura do XML ----------
 
@@ -182,6 +226,7 @@ def _baixar(feed):
         noticia = _ler_item(item, feed)
         if noticia and not _bloqueada(noticia, feed):
             noticias.append(noticia)
+    _completar_imagens(noticias)
     return noticias
 
 

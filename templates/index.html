@@ -7,7 +7,7 @@
 {% if manchete %}
 <section class="destaque destaque-noticias">
   <a class="principal{% if not manchete.imagem %} sem-fundo{% endif %}" href="{{ manchete.link }}" target="_blank" rel="noopener noreferrer">
-    {% if manchete.imagem %}<img class="fundo" src="{{ manchete.imagem }}" alt="" fetchpriority="high" onerror="this.remove()">{% endif %}
+    {% if manchete.imagem %}<img class="fundo" src="{{ manchete.imagem }}" alt="" fetchpriority="high" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}
     <div class="texto">
       <div class="tags">
         <span class="tag">{{ manchete.fonte }}</span>
@@ -20,7 +20,7 @@
   <div class="laterais">
     {% for n in laterais %}
     <a class="lateral" href="{{ n.link }}" target="_blank" rel="noopener noreferrer">
-      {% if n.imagem %}<img src="{{ n.imagem }}" alt="" loading="lazy" onerror="this.remove()">
+      {% if n.imagem %}<img src="{{ n.imagem }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
       {% else %}<div class="sem-img">{{ n.fonte }}</div>{% endif %}
       <div class="tags"><span class="tag">{{ n.fonte }}</span></div>
       <h3>{{ n.titulo }}</h3>

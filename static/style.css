@@ -292,3 +292,11 @@ a.hoje-card:hover{border-color:var(--laranja)}
   .linha-capas li{flex-wrap:wrap;gap:12px 16px}
   .linha-capas .miniatura{width:100%}
 }
+/* ===== v0.7: cursor e clique nos cartões ===== */
+a.cartao.centro{cursor:pointer}
+.cartao.centro:hover{border-color:var(--laranja)}
+.cartao.centro:hover h3{color:var(--laranja)}
+.oferta{position:relative;cursor:pointer;transition:border-color .15s ease}
+.oferta:hover{border-color:var(--laranja)}
+.oferta .botao::after{content:"";position:absolute;inset:0}
+.oferta:hover .botao{filter:brightness(1.1)}
