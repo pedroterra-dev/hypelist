@@ -15,14 +15,17 @@
 {% endmacro %}
 
 {% macro ofertas(lista) %}
-<div class="grade">{% for o in lista %}
-  <article class="painel oferta">
-    {% if o.imagem %}<img class="capa{% if o.retrato %} retrato{% endif %}" src="{{ o.imagem }}" data-reserva="{{ o.imagem_reserva }}" alt="Capa de {{ o.nome }}" loading="lazy"
-      onerror="if(this.dataset.reserva && this.src!==this.dataset.reserva){this.src=this.dataset.reserva;this.classList.add('retrato')}else{this.remove()}">{% endif %}
-    <span class="tag">-{{ o.desconto }}%</span>
+<div class="grade" id="grade-ofertas">{% for o in lista %}
+  <article class="painel oferta" data-loja="{{ o.loja }}" data-desconto="{{ o.desconto }}" data-preco="{{ o.por_brl }}" data-ordem="{{ loop.index0 }}">
+    {% if o.imagem %}<div class="capa-box{% if o.retrato %} retrato{% endif %}">
+      <img class="capa-fundo" src="{{ o.imagem }}" alt="" aria-hidden="true" loading="lazy">
+      <img class="capa" src="{{ o.imagem }}" data-reserva="{{ o.imagem_reserva }}" alt="Capa de {{ o.nome }}" loading="lazy"
+        onerror="var r=this.dataset.reserva;if(r&&this.src!==r){this.src=r;this.previousElementSibling.src=r;this.parentElement.classList.add('retrato')}else{this.parentElement.remove()}">
+    </div>{% endif %}
+    <span class="tag">{% if o.gratis %}Grátis{% else %}-{{ o.desconto }}%{% endif %}</span>
     <h3>{{ o.nome }}</h3>
     <p class="meta">{{ o.loja }}</p>
-    <p><s>{{ o.de_brl|brl }}</s> <strong>{{ o.por_brl|brl }}</strong></p>
+    <p class="preco">{% if o.gratis %}<s>{{ o.de_brl|brl }}</s> <strong>Grátis</strong>{% else %}<s>{{ o.de_brl|brl }}</s> <strong>{{ o.por_brl|brl }}</strong>{% endif %}</p>
     <a class="botao" href="{{ o.link }}" target="_blank" rel="noopener noreferrer sponsored">Ver oferta</a>
   </article>
 {% else %}<p class="vazio">Não foi possível carregar as ofertas agora. Tente de novo em alguns minutos.</p>{% endfor %}</div>

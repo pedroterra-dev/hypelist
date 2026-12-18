@@ -1,7 +1,9 @@
+from ast import Import
 import os
 import re
 import secrets
 import sqlite3
+import time
 from datetime import datetime, timedelta, timezone
 from itertools import groupby
 from traducao import traduzir
@@ -18,7 +20,10 @@ from ofertas import brl, buscar_ofertas
 from rawg import PLATAFORMAS, calendario_completo, detalhe, home as dados_home, jogos_da_plataforma
 
 app = Flask(__name__)
-app.secret_key = os.environ.get("SECRET_KEY") or "dev-somente-local"
+_chave = os.environ.get("SECRET_KEY")
+if not _chave:
+    raise RuntimeError("Defina SECRET_KEY no .env (local) ou nas variáveis de ambiente (hospedagem).")
+app.secret_key = _chave
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 CSRFProtect(app)
 
@@ -46,6 +51,25 @@ def conectar():
         UNIQUE(email, jogo))""")
     return con
 
+# limite simples de alertas por IP (em memória): 5 por hora
+_tentativas = {}
+
+
+def ip_cliente():
+    return request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[0].strip()
+
+
+def limite_excedido(ip, maximo=5, janela=3600):
+    agora = time.time()
+    if len(_tentativas) > 5000:
+        _tentativas.clear()
+    recentes = [h for h in _tentativas.get(ip, []) if agora - h < janela]
+    if len(recentes) >= maximo:
+        _tentativas[ip] = recentes
+        return True
+    recentes.append(agora)
+    _tentativas[ip] = recentes
+    return False
 
 def dias(n):
     """Filtro: 0 -> 'hoje', 1 -> 'amanhã', 5 -> 'em 5 dias'."""
@@ -64,7 +88,8 @@ app.jinja_env.filters["brl"] = brl
 
 @app.context_processor
 def injetar_noticias():
-    return {"ticker": buscar_noticias()[:8], "fontes": FEEDS}
+        return {"ticker": buscar_noticias()[:8], "fontes": FEEDS,
+            "giftcards_ativo": any(c["link"] for c in GIFTCARDS)}
 
 
 # ---------- páginas ----------
@@ -203,6 +228,9 @@ def _volta():
 
 @app.route("/alerta", methods=["POST"])
 def criar_alerta():
+        if limite_excedido(ip_cliente()):
+        flash("Muitas tentativas. Tente de novo mais tarde.")
+        return redirect(_volta())
     email = request.form.get("email", "").strip().lower()[:200]
     nome_jogo = request.form.get("jogo", "").strip()[:120]
     if not (EMAIL_OK.match(email) and nome_jogo and request.form.get("aceito")):
@@ -256,6 +284,15 @@ def csrf_erro(_):
     flash("Sua sessão expirou. Tente de novo.")
     return redirect(_volta())
 
+# ---------- tarefa agendada (ex.: Cron da Vercel) ----------
+
+@app.route("/cron/alertas")
+def cron_alertas():
+    segredo = os.environ.get("CRON_SECRET", "")
+    if not segredo or request.headers.get("Authorization") != f"Bearer {segredo}":
+        abort(401)
+    from alertas import verificar
+    return {"enviados": verificar(conectar, SITE_URL)}
 
 # ---------- SEO e erros ----------
 
@@ -270,6 +307,7 @@ def sitemap():
     rotas = ["inicio", "noticias", "calendario", "ofertas", "giftcards", "privacidade"]
     urls = [SITE_URL + url_for(r) for r in rotas]
     urls += [SITE_URL + url_for("plataforma", slug=s) for s in MENU_PLATAFORMAS]
+    urls += [SITE_URL + url_for("jogo", id_jogo=j["id"]) for j in calendario_completo()[:100]]
     corpo = "".join(f"<url><loc>{u}</loc></url>" for u in urls)
     return Response('<?xml version="1.0" encoding="UTF-8"?>'
                     f'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{corpo}</urlset>',

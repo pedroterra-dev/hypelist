@@ -145,9 +145,13 @@ def _ler_item(item, feed):
 
     descricao = _texto(item, "description", NS_ATOM + "summary")
     conteudo = _texto(item, NS_CONTENT + "encoded", NS_ATOM + "content")
+        resumo = resumir(limpar(descricao or conteudo))
     return {
         "titulo": titulo,
-        "resumo": resumir(limpar(descricao or conteudo)),
+        "resumo": resumo,
+        # usado pelos filtros PlayStation / Xbox / Nintendo / PC da página Notícias
+        "plataformas": " ".join(nome for nome, rx in PLATAFORMA_RX.items()
+                                if rx.search(titulo + " " + resumo)),
         "link": link,
         "imagem": _imagem(item, conteudo + " " + descricao),
         "data": _data(_texto(item, "pubDate", NS_ATOM + "published",
@@ -182,6 +186,11 @@ def _baixar(feed):
 
 
 # ---------- cache ----------
+# Primeira visita: espera o download. Depois: devolve o cache na hora e
+# atualiza ao fundo (mesmo padrão do rawg.py), sem segurar ninguém.
+
+atualizando = set()
+
 
 def _fresco(fonte):
     item = cache.get(fonte)
@@ -199,15 +208,27 @@ def _atualizar(feed):
         print(f"Erro no feed {fonte}: {erro!r}")
         antigas = cache.get(fonte, (0, [], False))[1]
         cache[fonte] = (time.time(), antigas, False)   # mantém o que já tinha
+    finally:
+        with trava:
+            atualizando.discard(fonte)
 
 
 def buscar_noticias():
     """Notícias de todos os feeds, da mais nova para a mais antiga."""
+    primeiros, vencidos = [], []
     with trava:
-        vencidos = [f for f in FEEDS if not _fresco(f["fonte"])]
-        if vencidos:
-            with ThreadPoolExecutor(max_workers=len(vencidos)) as pool:
-                list(pool.map(_atualizar, vencidos))
+        for f in FEEDS:
+            nome = f["fonte"]
+            if nome not in cache:
+                primeiros.append(f)
+            elif not _fresco(nome) and nome not in atualizando:
+                atualizando.add(nome)
+                vencidos.append(f)
+    for f in vencidos:
+        threading.Thread(target=_atualizar, args=(f,), daemon=True).start()
+    if primeiros:
+        with ThreadPoolExecutor(max_workers=len(primeiros)) as pool:
+            list(pool.map(_atualizar, primeiros))
 
     vistos, todas = set(), []
     for feed in FEEDS:

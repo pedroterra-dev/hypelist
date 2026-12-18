@@ -1,5 +1,6 @@
 {% extends "base.html" %}{% import "_blocos.html" as b %}
 {% block descricao %}Os próximos lançamentos de games, notícias, ofertas e gift cards em um só lugar.{% endblock %}
+{% block og_imagem %}{% if destaques %}<meta property="og:image" content="{{ destaques[0].imagem_grande }}">{% endif %}{% endblock %}
 {% block conteudo %}
 {% if destaques %}
 {% set d = destaques[0] %}

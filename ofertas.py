@@ -74,7 +74,7 @@ def _capa_rawg(titulo):
 
 
 def _baixar():
-    params = {"storeID": "1,25", "onSale": 1, "sortBy": "Deal Rating", "pageSize": 24}
+    params = {"storeID": "1,25", "onSale": 1, "sortBy": "Deal Rating", "pageSize": 48}
     dados = _json("https://www.cheapshark.com/api/1.0/deals?" + urlencode(params))
     taxa = cotacao()
     ofertas = []
@@ -98,7 +98,7 @@ def _baixar():
             "por": por,
             "de_brl": round(de * taxa, 2),
             "por_brl": round(por * taxa, 2),
-            "desconto": round((1 - por / de) * 100),
+            "desconto": round((1 - por / de) * 100),            "gratis": por <= 0,
             "link": "https://www.cheapshark.com/redirect?dealID=" + d["dealID"],
         })
 
