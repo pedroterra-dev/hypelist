@@ -263,3 +263,32 @@ select{padding:8px;background:var(--fundo);color:var(--texto);border:1px solid v
 /* topo sem links repetidos (o menu lateral já tem). Apague este bloco para voltar ao antigo. */
 header nav[aria-label="Principal"]{display:none}
 header .botao-topo{margin-left:auto}
+/* ===== v0.6: página inicial ===== */
+.destaque-noticias .principal{min-height:460px}
+.destaque-noticias .principal.sem-fundo{background:linear-gradient(135deg,#3a1f12 0%,#1a1513 60%,#2a1a14 100%)}
+.destaque-noticias .principal h1{font-size:clamp(1.7rem,3.2vw,2.8rem);line-height:1.1}
+.destaque-noticias .resumo{max-width:60ch;font-size:1.1rem}
+.destaque-noticias .laterais{grid-template-rows:1fr 1fr}
+.lateral .sem-img{aspect-ratio:16/9;display:grid;place-items:center;margin-bottom:14px;background:linear-gradient(135deg,#3a1f12 0%,#1a1513 60%,#2a1a14 100%);color:var(--laranja);opacity:.8;font-weight:800;font-stretch:125%;letter-spacing:.14em;text-transform:uppercase}
+.lateral:hover h3{color:var(--laranja)}
+
+.hoje{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px}
+a.hoje-card{display:flex;align-items:center;gap:16px;padding:16px}
+a.hoje-card:hover{border-color:var(--laranja)}
+.hoje-card img{flex:none;width:112px;aspect-ratio:16/9;object-fit:cover}
+.hoje-card > div{min-width:0}
+.hoje-card h3{font-size:1rem;margin-bottom:4px}
+.hoje-card .contagem{color:var(--laranja);font-size:1.4rem;font-weight:800;line-height:1.1}
+.hoje-card .meta{margin-top:4px}
+@media (max-width:500px){.hoje-card img{width:84px}}
+/* ===== v0.6.1: capas na lista "Saindo em breve" ===== */
+.linha-capas li{flex-wrap:nowrap;gap:20px;padding:12px 20px 12px 12px}
+.linha-capas .miniatura{flex:none;width:180px;aspect-ratio:16/9;overflow:hidden;background:linear-gradient(135deg,#3a1f12 0%,#1a1513 60%,#2a1a14 100%)}
+.linha-capas .miniatura img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .25s ease}
+.linha-capas li:hover .miniatura img{transform:scale(1.05)}
+.linha-capas time{min-width:3.2rem}
+.linha-capas li > div{min-width:0}
+@media (max-width:600px){
+  .linha-capas li{flex-wrap:wrap;gap:12px 16px}
+  .linha-capas .miniatura{width:100%}
+}

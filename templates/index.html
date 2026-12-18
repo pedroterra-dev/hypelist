@@ -1,53 +1,105 @@
 {% extends "base.html" %}{% import "_blocos.html" as b %}
-{% block descricao %}Os próximos lançamentos de games, notícias, ofertas e gift cards em um só lugar.{% endblock %}
-{% block og_imagem %}{% if destaques %}<meta property="og:image" content="{{ destaques[0].imagem_grande }}">{% endif %}{% endblock %}
+{% block descricao %}Notícias, ofertas e os próximos lançamentos de games em um só lugar.{% endblock %}
+{% block og_imagem %}{% if manchete and manchete.imagem %}<meta property="og:image" content="{{ manchete.imagem }}">{% endif %}{% endblock %}
 {% block conteudo %}
-{% if destaques %}
-{% set d = destaques[0] %}
-<section class="destaque">
-  <a class="principal" href="{{ url_for('jogo', id_jogo=d.id) }}">
-    <img class="fundo" src="{{ d.imagem_grande }}" alt="" fetchpriority="high">
+
+{# 1. Destaque: notícias #}
+{% if manchete %}
+<section class="destaque destaque-noticias">
+  <a class="principal{% if not manchete.imagem %} sem-fundo{% endif %}" href="{{ manchete.link }}" target="_blank" rel="noopener noreferrer">
+    {% if manchete.imagem %}<img class="fundo" src="{{ manchete.imagem }}" alt="" fetchpriority="high" onerror="this.remove()">{% endif %}
     <div class="texto">
       <div class="tags">
-        <span class="tag">Lançamento</span>
-        {% for p in d.plataforma.split(', ')[:2] if d.plataforma %}<span class="tag contorno">{{ p }}</span>{% endfor %}
+        <span class="tag">{{ manchete.fonte }}</span>
+        <span class="tag contorno">{{ manchete.data|tempo }}</span>
       </div>
-      <h1>{{ d.nome }}</h1>
-      <p class="resumo">Sai {{ d.faltam|dias }}, em {{ d.data.strftime('%d/%m/%Y') }}.</p>
+      <h1>{{ manchete.titulo }}</h1>
+      {% if manchete.resumo %}<p class="resumo">{{ manchete.resumo }}</p>{% endif %}
     </div>
   </a>
   <div class="laterais">
-    {% for s in destaques[1:3] %}
-    <a class="lateral" href="{{ url_for('jogo', id_jogo=s.id) }}">
-      <img src="{{ s.imagem }}" alt="Capa de {{ s.nome }}" loading="lazy">
-      <div class="tags">
-        <span class="tag">Lançamento</span>
-        {% for p in s.plataforma.split(', ')[:1] if s.plataforma %}<span class="tag contorno">{{ p }}</span>{% endfor %}
-      </div>
-      <h3>{{ s.nome }}</h3>
-      <p class="meta">{{ s.data.strftime('%d/%m/%Y') }} · sai {{ s.faltam|dias }}</p>
+    {% for n in laterais %}
+    <a class="lateral" href="{{ n.link }}" target="_blank" rel="noopener noreferrer">
+      {% if n.imagem %}<img src="{{ n.imagem }}" alt="" loading="lazy" onerror="this.remove()">
+      {% else %}<div class="sem-img">{{ n.fonte }}</div>{% endif %}
+      <div class="tags"><span class="tag">{{ n.fonte }}</span></div>
+      <h3>{{ n.titulo }}</h3>
+      <p class="meta">{{ n.data|tempo }}</p>
     </a>
     {% endfor %}
   </div>
 </section>
 {% endif %}
 
-{% if mes %}
-<h2>Chegando nos próximos 30 dias</h2>
-<div class="grade">
-  {% for j in mes[:4] %}
-  <article class="painel">
-    <a href="{{ url_for('jogo', id_jogo=j.id) }}">
-      {% if j.imagem %}<img class="capa" src="{{ j.imagem }}" alt="Capa de {{ j.nome }}" loading="lazy">{% endif %}
-      <h3>{{ j.nome }}</h3>
-    </a>
-    <time datetime="{{ j.data.isoformat() }}">{{ j.data.strftime('%d/%m/%Y') }}</time>
-    <p class="meta">Sai {{ j.faltam|dias }}</p>
-  </article>
-  {% endfor %}
+{# 2. Faixa "Hoje no Hypelist" #}
+{% if proximo or melhor or gratis %}
+<h2>Hoje no Hypelist</h2>
+<div class="hoje">
+  {% if proximo %}
+  <a class="painel hoje-card" href="{{ url_for('jogo', id_jogo=proximo.id) }}">
+    {% if proximo.imagem %}<img src="{{ proximo.imagem }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
+    <div>
+      <span class="tag">Próximo lançamento</span>
+      <h3>{{ proximo.nome }}</h3>
+      <p class="contagem">{{ proximo.faltam|dias }}</p>
+      <p class="meta">{{ proximo.data.strftime('%d/%m/%Y') }}</p>
+    </div>
+  </a>
+  {% endif %}
+  {% if melhor %}
+  <a class="painel hoje-card" href="{{ melhor.link }}" target="_blank" rel="noopener noreferrer sponsored">
+    {% if melhor.imagem %}<img src="{{ melhor.imagem }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
+    <div>
+      <span class="tag">Melhor oferta</span>
+      <h3>{{ melhor.nome }}</h3>
+      <p class="contagem">-{{ melhor.desconto }}%</p>
+      <p class="meta"><s>{{ melhor.de_brl|brl }}</s> <strong>{{ melhor.por_brl|brl }}</strong> · {{ melhor.loja }}</p>
+    </div>
+  </a>
+  {% endif %}
+  {% if gratis %}
+  <a class="painel hoje-card" href="{{ gratis.link }}" target="_blank" rel="noopener noreferrer sponsored">
+    {% if gratis.imagem %}<img src="{{ gratis.imagem }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
+    <div>
+      <span class="tag">Grátis agora</span>
+      <h3>{{ gratis.nome }}</h3>
+      <p class="contagem">Grátis</p>
+      <p class="meta">{{ gratis.loja }}</p>
+    </div>
+  </a>
+  {% endif %}
 </div>
 {% endif %}
 
+{# 3. Ofertas em destaque #}
+{% if ofertas %}
+<h2>Ofertas em destaque</h2>
+{{ b.ofertas(ofertas) }}
+<a class="botao" href="{{ url_for('ofertas') }}">Ver todas as ofertas</a>
+{% endif %}
+
+{# 4. Saindo em breve (próximos 30 dias, por data) #}
+{% if em_breve %}
+<h2>Saindo em breve · próximos 30 dias</h2>
+<ul class="linha linha-capas">
+  {% for j in em_breve %}
+  <li class="painel {% if j.faltam <= 7 %}breve{% endif %}">
+        <a class="miniatura" href="{{ url_for('jogo', id_jogo=j.id) }}" tabindex="-1" aria-hidden="true">
+      {% if j.imagem %}<img src="{{ j.imagem }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
+    </a>
+    <time datetime="{{ j.data.isoformat() }}">{{ j.data.strftime('%d/%m') }}</time>
+    <div>
+      <h3><a href="{{ url_for('jogo', id_jogo=j.id) }}">{{ j.nome }}</a></h3>
+      <p class="meta">{{ j.plataforma }}</p>
+    </div>
+    <strong>{{ j.faltam|dias }}</strong>
+  </li>
+  {% endfor %}
+</ul>
+<a class="botao" href="{{ url_for('calendario') }}">Ver calendário completo</a>
+{% endif %}
+
+{# 5. Carrossel por plataforma (igual ao anterior) #}
 <h2>Próximos lançamentos por plataforma</h2>
 <div class="abas">
   {% for nome in plataformas %}
@@ -71,14 +123,11 @@
 </div>
 {% endfor %}
 
-<h2>Últimas notícias</h2>
-{{ b.noticias(noticias) }}
+{# 6. Mais notícias #}
+{% if mais_noticias %}
+<h2>Mais notícias</h2>
+{{ b.noticias(mais_noticias) }}
 <a class="botao" href="{{ url_for('noticias') }}">Ver todas as notícias</a>
-
-{% if ofertas %}
-<h2>Ofertas em destaque</h2>
-{{ b.ofertas(ofertas) }}
-<a class="botao" href="{{ url_for('ofertas') }}">Ver todas as ofertas</a>
 {% endif %}
 
 <script>

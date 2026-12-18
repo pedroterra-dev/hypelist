@@ -97,13 +97,34 @@ def injetar_noticias():
 @app.route("/")
 def inicio():
     geral, mes, plataformas = dados_home()
+
+    # notícias: manchete (a mais nova com imagem), 2 laterais e o resto no fim da página
+    todas = buscar_noticias()
+    manchete = next((n for n in todas if n["imagem"]), todas[0] if todas else None)
+    laterais = [n for n in todas if n is not manchete][:2]
+    usadas = {n["link"] for n in laterais}
+    if manchete:
+        usadas.add(manchete["link"])
+    mais_noticias = [n for n in todas if n["link"] not in usadas][:6]
+
+    # ofertas: grátis, melhor oferta e as seguintes (sem repetir)
+    lista_ofertas = buscar_ofertas()
+    gratis = next((o for o in lista_ofertas if o.get("gratis")), None)
+    pagas = [o for o in lista_ofertas if not o.get("gratis")]
+    melhor = pagas[0] if pagas else None
+    ofertas_destaque = pagas[1:5]
+
+    # lançamentos: o mais próximo vai para a faixa "Hoje"; a lista de 30 dias não o repete
+    futuros = sorted({j["id"]: j for j in geral + mes if j["faltam"] >= 0}.values(),
+                     key=lambda j: j["faltam"])
+    proximo = futuros[0] if futuros else None
+    em_breve = [j for j in mes if j["faltam"] >= 0 and (not proximo or j["id"] != proximo["id"])][:8]
+
     return render_template(
         "index.html",
-        destaques=[j for j in geral if j["imagem_grande"]][:3],
-        mes=mes,
-        plataformas=plataformas,
-        noticias=buscar_noticias()[:6],
-        ofertas=buscar_ofertas()[:4],
+        manchete=manchete, laterais=laterais, mais_noticias=mais_noticias,
+        proximo=proximo, melhor=melhor, gratis=gratis, ofertas=ofertas_destaque,
+        em_breve=em_breve, plataformas=plataformas,
     )
 
 
@@ -228,7 +249,7 @@ def _volta():
 
 @app.route("/alerta", methods=["POST"])
 def criar_alerta():
-        if limite_excedido(ip_cliente()):
+    if limite_excedido(ip_cliente()):
         flash("Muitas tentativas. Tente de novo mais tarde.")
         return redirect(_volta())
     email = request.form.get("email", "").strip().lower()[:200]

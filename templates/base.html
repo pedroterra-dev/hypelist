@@ -34,7 +34,7 @@
     ('calendario', 'Calendário', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'),
     ('ofertas', 'Ofertas', 'M3 12V4h8l10 10-8 8zM7.5 8.5h.01'),
     ('giftcards', 'Gift cards', 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2 0-4-1-4-3s3-2 4 3c1-5 4-5 4-3s-2 3-4 3')] %}
-    {% if rota != 'giftcards' or giftcards_ativo %}
+  {% if rota != 'giftcards' or giftcards_ativo %}
   <a class="item {% if request.endpoint == rota %}ativo{% endif %}" href="{{ url_for(rota) }}" title="{{ nome }}" {% if request.endpoint == rota %}aria-current="page"{% endif %}>
     <svg viewBox="0 0 24 24"><path d="{{ icone }}"/></svg><span>{{ nome }}</span></a>
   {% endif %}
@@ -51,8 +51,8 @@
   <header>
     <a class="logo" href="/">HYPELIST</a>
     <nav aria-label="Principal">
-            {% if rota != 'giftcards' or giftcards_ativo %}<a href="{{ url_for(rota) }}" {% if request.endpoint == rota %}class="ativo" aria-current="page"{% endif %}>{{ nome }}</a>{% endif %}
-      <a href="{{ url_for(rota) }}" {% if request.endpoint == rota %}class="ativo" aria-current="page"{% endif %}>{{ nome }}</a>
+      {% for rota, nome in [('noticias','Notícias'),('calendario','Calendário'),('ofertas','Ofertas'),('giftcards','Gift cards')] %}
+      {% if rota != 'giftcards' or giftcards_ativo %}<a href="{{ url_for(rota) }}" {% if request.endpoint == rota %}class="ativo" aria-current="page"{% endif %}>{{ nome }}</a>{% endif %}
       {% endfor %}
     </nav>
     <a class="botao-topo" href="{{ url_for('ofertas') }}">Criar alerta</a>

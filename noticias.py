@@ -145,7 +145,7 @@ def _ler_item(item, feed):
 
     descricao = _texto(item, "description", NS_ATOM + "summary")
     conteudo = _texto(item, NS_CONTENT + "encoded", NS_ATOM + "content")
-        resumo = resumir(limpar(descricao or conteudo))
+    resumo = resumir(limpar(descricao or conteudo))
     return {
         "titulo": titulo,
         "resumo": resumo,

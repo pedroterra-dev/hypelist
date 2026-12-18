@@ -17,9 +17,12 @@
 <p class="meta">Datas fornecidas pela RAWG e sujeitas a alteração pelas produtoras.</p>
 {% for titulo, lista in meses %}
 <h2>{{ titulo }}</h2>
-<ul class="linha">
+<ul class="linha linha-capas">
   {% for j in lista %}
   <li class="painel {% if j.faltam <= 7 %}breve{% endif %}">
+    <a class="miniatura" href="{{ url_for('jogo', id_jogo=j.id) }}" tabindex="-1" aria-hidden="true">
+      {% if j.imagem %}<img src="{{ j.imagem }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
+    </a>
     <time datetime="{{ j.data.isoformat() }}">{{ j.data.strftime('%d/%m') }}</time>
     <div>
       <h3><a href="{{ url_for('jogo', id_jogo=j.id) }}">{{ j.nome }}</a></h3>
