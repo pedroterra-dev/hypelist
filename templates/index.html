@@ -1,6 +1,7 @@
 {% extends "base.html" %}{% import "_blocos.html" as b %}
 {% block descricao %}Notícias, ofertas e os próximos lançamentos de games em um só lugar.{% endblock %}
-{% block og_imagem %}{% if manchete and manchete.imagem %}<meta property="og:image" content="{{ manchete.imagem }}">{% endif %}{% endblock %}
+{% block og_imagem %}{% if manchete and manchete.imagem %}<meta property="og:image" content="{{ manchete.imagem }}">{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block dados_estruturados %}<script type="application/ld+json">{{ {"@context": "https://schema.org", "@type": "WebSite", "name": "Hypelist", "url": site_url ~ "/", "inLanguage": "pt-BR"}|tojson }}</script>{% endblock %}
 {% block conteudo %}
 
 {# 1. Destaque: notícias #}

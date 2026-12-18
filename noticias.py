@@ -63,7 +63,7 @@ trava = threading.Lock()
 # ---------- imagem de reserva (og:image da própria matéria) ----------
 # Quando o feed não traz imagem, abrimos a matéria e pegamos a imagem de compartilhamento.
 
-OG_TIMEOUT = 4
+OG_TIMEOUT = 2
 OG_BYTES = 300_000
 OG_CACHE = {}            # link -> endereço da imagem ('' se a matéria não tem)
 META_RX = re.compile(r"<meta\s[^>]*>", re.I)
@@ -97,7 +97,7 @@ def _og_imagem(link):
 
 
 def _completar_imagens(noticias):
-    faltando = [n for n in noticias[:15] if not n["imagem"]]
+    faltando = [n for n in noticias[:8] if not n["imagem"]]
     if not faltando:
         return
     with ThreadPoolExecutor(max_workers=8) as pool:

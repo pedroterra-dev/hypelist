@@ -4,6 +4,7 @@ import re
 import secrets
 import sqlite3
 import time
+from flask.sessions import SecureCookieSessionInterface
 from datetime import datetime, timedelta, timezone
 from itertools import groupby
 from traducao import traduzir
@@ -88,9 +89,34 @@ app.jinja_env.filters["brl"] = brl
 
 @app.context_processor
 def injetar_noticias():
-        return {"ticker": buscar_noticias()[:8], "fontes": FEEDS,
-            "giftcards_ativo": any(c["link"] for c in GIFTCARDS)}
+    return {"ticker": buscar_noticias()[:8], "fontes": FEEDS,
+            "giftcards_ativo": any(c["link"] for c in GIFTCARDS),
+            "site_url": SITE_URL}
 
+# ---------- cache na CDN da Vercel ----------
+# Só páginas iguais para todo mundo (sem formulário/CSRF): jogo e ofertas ficam de fora.
+PAGINAS_CACHEAVEIS = {"inicio", "noticias", "calendario", "plataforma", "giftcards", "privacidade"}
+
+
+@app.after_request
+def cache_na_cdn(resp):
+    if (request.method == "GET" and resp.status_code == 200
+            and request.endpoint in PAGINAS_CACHEAVEIS
+            and "session" not in request.cookies):
+        resp.headers["Cache-Control"] = "public, max-age=0, s-maxage=300, stale-while-revalidate=3600"
+    return resp
+
+
+class SessaoParaCDN(SecureCookieSessionInterface):
+    """O Flask marca 'Vary: Cookie' sempre que a página lê a sessão (mensagens flash),
+    e a CDN da Vercel não guarda respostas assim. Nas páginas cacheáveis, tiramos a marca."""
+    def save_session(self, app, session, response):
+        super().save_session(app, session, response)
+        if "s-maxage" in response.headers.get("Cache-Control", ""):
+            response.vary.discard("Cookie")
+
+
+app.session_interface = SessaoParaCDN()
 
 # ---------- páginas ----------
 
@@ -158,7 +184,25 @@ def jogo(id_jogo):
     j = dict(j)
     j["descricao"], j["traduzida"] = traduzir(f"jogo-{id_jogo}", j["descricao"])
     j["generos"] = [GENEROS.get(g, g) for g in j["generos"]]
-    return render_template("jogo.html", j=j)
+
+    # dados estruturados (JSON-LD) para o Google entender a página
+    ld = {"@context": "https://schema.org", "@type": "VideoGame", "name": j["nome"],
+          "url": f"{SITE_URL}{url_for('jogo', id_jogo=id_jogo)}", "inLanguage": "pt-BR"}
+    if j["descricao"]:
+        ld["description"] = j["descricao"][:300]
+    if j["imagem"]:
+        ld["image"] = j["imagem"]
+    if j["data"]:
+        ld["datePublished"] = j["data"].isoformat()
+    if j["generos"]:
+        ld["genre"] = j["generos"]
+    if j["plataformas"]:
+        ld["gamePlatform"] = j["plataformas"]
+    if j["devs"]:
+        ld["author"] = [{"@type": "Organization", "name": d} for d in j["devs"]]
+    if j["publishers"]:
+        ld["publisher"] = [{"@type": "Organization", "name": p} for p in j["publishers"]]
+    return render_template("jogo.html", j=j, ld=ld)
 
 
 @app.route("/noticias")
