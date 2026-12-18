@@ -31,7 +31,7 @@
   <h2>Sobre o jogo</h2>
   <div class="sobre">
     {% for p in j.descricao.split('\n') if p.strip() %}<p>{{ p }}</p>{% endfor %}
-    <p class="meta">Descrição em inglês, fornecida pela RAWG.</p>
+    <p class="meta">{% if j.traduzida %}Descrição traduzida automaticamente do inglês. Fonte: RAWG.{% else %}Descrição em inglês, fornecida pela RAWG.{% endif %}</p>
   </div>
   {% endif %}
 
@@ -42,7 +42,9 @@
 
   {% if j.fotos %}
   <h2>Imagens</h2>
-  <div class="galeria">{% for f in j.fotos %}<img src="{{ f }}" alt="Imagem de {{ j.nome }}" loading="lazy">{% endfor %}</div>
+  <div class="galeria">{% for f in j.fotos %}
+    <a class="foto-galeria" href="{{ f }}" aria-label="Ampliar imagem {{ loop.index }}"><img src="{{ f }}" alt="Imagem {{ loop.index }} de {{ j.nome }}" loading="lazy"></a>
+  {% endfor %}</div>
   {% endif %}
 
   <h2>Avise-me quando entrar em promoção</h2>
@@ -56,4 +58,63 @@
     <button class="botao">Criar alerta</button>
   </form>
 </article>
+{% if j.fotos %}
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Imagem ampliada" hidden>
+  <button type="button" class="lb-fechar" aria-label="Fechar">×</button>
+  <button type="button" class="lb-seta lb-esq" aria-label="Imagem anterior">‹</button>
+  <figure><img id="lb-img" alt=""><figcaption id="lb-legenda"></figcaption></figure>
+  <button type="button" class="lb-seta lb-dir" aria-label="Próxima imagem">›</button>
+</div>
+<script>
+(function () {
+  const links = [...document.querySelectorAll(".foto-galeria")];
+  const box = document.getElementById("lightbox");
+  if (!links.length || !box) return;
+  const img = box.querySelector("#lb-img"), legenda = box.querySelector("#lb-legenda");
+  const fechar_ = box.querySelector(".lb-fechar");
+  let atual = 0, foco = null, x0 = null;
+
+  function mostrar(i) {
+    atual = (i + links.length) % links.length;
+    img.src = links[atual].href;
+    img.alt = links[atual].querySelector("img").alt;
+    legenda.textContent = (atual + 1) + " / " + links.length;
+    [atual - 1, atual + 1].forEach(j => { new Image().src = links[(j + links.length) % links.length].href; });
+  }
+  function abrir(i) {
+    foco = document.activeElement;
+    mostrar(i);
+    box.hidden = false;
+    document.body.style.overflow = "hidden";
+    fechar_.focus();
+  }
+  function fechar() {
+    box.hidden = true;
+    img.removeAttribute("src");
+    document.body.style.overflow = "";
+    if (foco) foco.focus();
+  }
+
+  links.forEach((a, i) => a.addEventListener("click", e => { e.preventDefault(); abrir(i); }));
+  fechar_.onclick = fechar;
+  box.querySelector(".lb-esq").onclick = () => mostrar(atual - 1);
+  box.querySelector(".lb-dir").onclick = () => mostrar(atual + 1);
+  box.addEventListener("click", e => { if (e.target === box || e.target.tagName === "FIGURE") fechar(); });
+  document.addEventListener("keydown", e => {
+    if (box.hidden) return;
+    if (e.key === "Escape") fechar();
+    if (e.key === "ArrowLeft") mostrar(atual - 1);
+    if (e.key === "ArrowRight") mostrar(atual + 1);
+  });
+  box.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+  box.addEventListener("touchend", e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) mostrar(atual + (dx < 0 ? 1 : -1));
+    x0 = null;
+  });
+})();
+</script>
+{% endif %}
+
 {% endblock %}

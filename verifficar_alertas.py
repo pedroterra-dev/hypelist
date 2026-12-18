@@ -4,6 +4,7 @@ from urllib.request import Request, urlopen
 
 from app import SITE_URL, conectar
 from emails import enviar
+from ofertas import brl, cotacao
 
 DESCONTO_MINIMO = 30  # só avisa se o desconto for de pelo menos 30%
 
@@ -30,7 +31,7 @@ for a in alertas:
     if not o:
         continue
     texto = (f"{o['title']} está com {float(o['savings']):.0f}% de desconto "
-             f"(US$ {o['salePrice']}).\n"
+                          f"({brl(float(o['salePrice']) * cotacao())}).\n"
              f"https://www.cheapshark.com/redirect?dealID={o['dealID']}\n\n"
              f"Cancelar alerta: {SITE_URL}/alerta/cancelar/{a['token']}")
     if enviar(a["email"], f"Hypelist: {a['jogo']} em promoção", texto):

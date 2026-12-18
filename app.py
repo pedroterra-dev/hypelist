@@ -4,6 +4,7 @@ import secrets
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from itertools import groupby
+from traducao import traduzir
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -13,7 +14,7 @@ from flask_wtf.csrf import CSRFError, CSRFProtect
 
 from emails import enviar
 from noticias import FEEDS, buscar_noticias, tempo_relativo
-from ofertas import buscar_ofertas
+from ofertas import brl, buscar_ofertas
 from rawg import PLATAFORMAS, calendario_completo, detalhe, home as dados_home, jogos_da_plataforma
 
 app = Flask(__name__)
@@ -59,7 +60,7 @@ def dias(n):
 
 app.jinja_env.filters["tempo"] = tempo_relativo
 app.jinja_env.filters["dias"] = dias
-
+app.jinja_env.filters["brl"] = brl
 
 @app.context_processor
 def injetar_noticias():
@@ -95,11 +96,22 @@ def plataforma(slug):
                            jogos=jogos_da_plataforma(PLATAFORMAS[nome]))
 
 
+GENEROS = {"Action": "Ação", "Adventure": "Aventura", "RPG": "RPG", "Shooter": "Tiro",
+           "Strategy": "Estratégia", "Puzzle": "Quebra-cabeça", "Racing": "Corrida",
+           "Sports": "Esportes", "Simulation": "Simulação", "Platformer": "Plataforma",
+           "Fighting": "Luta", "Family": "Família", "Casual": "Casual", "Indie": "Indie",
+           "Arcade": "Arcade", "Massively Multiplayer": "Multijogador massivo",
+           "Educational": "Educacional", "Board Games": "Jogos de tabuleiro", "Card": "Cartas"}
+
+
 @app.route("/jogo/<int:id_jogo>")
 def jogo(id_jogo):
     j = detalhe(id_jogo)
     if not j:
         abort(404)
+    j = dict(j)
+    j["descricao"], j["traduzida"] = traduzir(f"jogo-{id_jogo}", j["descricao"])
+    j["generos"] = [GENEROS.get(g, g) for g in j["generos"]]
     return render_template("jogo.html", j=j)
 
 

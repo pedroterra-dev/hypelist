@@ -19,14 +19,29 @@
 <body>
 <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 <div class="pagina">
-<aside class="lateral-menu">
-  <nav aria-label="Plataformas" style="display:contents">
+  <script>try{if(localStorage.getItem("menu-recolhido")==="1")document.currentScript.parentElement.classList.add("recolhido")}catch(e){}</script>
+<aside class="lateral-menu" id="menu-lateral">
+  <button type="button" class="menu-recolher" aria-expanded="true" aria-controls="menu-lateral" aria-label="Recolher menu">
+    <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg><span>Recolher</span>
+  </button>
+  <nav class="menu-nav" aria-label="Menu lateral">
   {% set atual = request.view_args.get('slug') if request.view_args else none %}
-  <a href="{{ url_for('inicio') }}" {% if request.endpoint == 'inicio' %}class="ativo"{% endif %}>
-    <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>Início</a>
+  <p class="menu-titulo">Explorar</p>
+  <a class="item {% if request.endpoint == 'inicio' %}ativo{% endif %}" href="{{ url_for('inicio') }}" title="Início" {% if request.endpoint == 'inicio' %}aria-current="page"{% endif %}>
+    <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg><span>Início</span></a>
+  {% for rota, nome, icone in [
+    ('noticias', 'Notícias', 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7'),
+    ('calendario', 'Calendário', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4'),
+    ('ofertas', 'Ofertas', 'M3 12V4h8l10 10-8 8zM7.5 8.5h.01'),
+    ('giftcards', 'Gift cards', 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2 0-4-1-4-3s3-2 4 3c1-5 4-5 4-3s-2 3-4 3')] %}
+  <a class="item {% if request.endpoint == rota %}ativo{% endif %}" href="{{ url_for(rota) }}" title="{{ nome }}" {% if request.endpoint == rota %}aria-current="page"{% endif %}>
+    <svg viewBox="0 0 24 24"><path d="{{ icone }}"/></svg><span>{{ nome }}</span></a>
+  {% endfor %}
+
+  <p class="menu-titulo">Plataformas</p>
   {% for slug, nome in [('pc','PC'),('ps5','PS5'),('xbox','Xbox'),('switch','Nintendo Switch')] %}
-  <a href="{{ url_for('plataforma', slug=slug) }}" {% if atual == slug %}class="ativo"{% endif %}>
-    <svg viewBox="0 0 24 24">{% if slug == 'pc' %}<path d="M3 4h18v12H3zM8 21h8M12 16v5"/>{% elif slug == 'switch' %}<path d="M10 3H7a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h3zM14 3h3a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-3z"/>{% else %}<path d="M7 7h10a5 5 0 0 1 5 7c-1 5-4 4-6 1H8c-2 3-5 4-6-1a5 5 0 0 1 5-7zM6 11h4M8 9v4"/>{% endif %}</svg>{{ nome }}</a>
+  <a class="item plat-{{ slug }} {% if atual == slug %}ativo{% endif %}" href="{{ url_for('plataforma', slug=slug) }}" title="{{ nome }}" {% if atual == slug %}aria-current="page"{% endif %}>
+    <svg viewBox="0 0 24 24">{% if slug == 'pc' %}<path d="M3 4h18v12H3zM8 21h8M12 16v5"/>{% elif slug == 'switch' %}<path d="M10 3H7a4 4 0 0 0-4 4v10a4 4 0 0 0 4 4h3zM14 3h3a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4h-3z"/>{% else %}<path d="M7 7h10a5 5 0 0 1 5 7c-1 5-4 4-6 1H8c-2 3-5 4-6-1a5 5 0 0 1 5-7zM6 11h4M8 9v4"/>{% endif %}</svg><span>{{ nome }}</span></a>
   {% endfor %}
   </nav>
 </aside>
@@ -61,5 +76,23 @@
     · <a href="{{ url_for('privacidade') }}">Privacidade</a></footer>
 </div>
 </div>
+<script>
+(function () {
+  const pagina = document.querySelector(".pagina"), botao = document.querySelector(".menu-recolher");
+  if (!pagina || !botao) return;
+  function sincronizar() {
+    const r = pagina.classList.contains("recolhido");
+    botao.setAttribute("aria-expanded", String(!r));
+    botao.setAttribute("aria-label", r ? "Expandir menu" : "Recolher menu");
+    botao.title = r ? "Expandir menu" : "";
+  }
+  botao.addEventListener("click", () => {
+    const r = pagina.classList.toggle("recolhido");
+    try { localStorage.setItem("menu-recolhido", r ? "1" : "0"); } catch (e) {}
+    sincronizar();
+  });
+  sincronizar();
+})();
+</script>
 </body>
 </html>
