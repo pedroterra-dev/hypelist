@@ -18,6 +18,30 @@ FEEDS = [
      "url": "https://www.gamevicio.com/rss/noticias.xml", "excluir_url": []},
 ]
 
+# Feeds da aba Animes. São sites só de anime, então o filtro de palavras bloqueadas
+# (filme, netflix...) não vale para eles: "sem_filtro" desliga esse filtro.
+ANIME_FEEDS = [
+    {"fonte": "JBox", "site": "https://www.jbox.com.br",
+     "url": "https://www.jbox.com.br/categoria/anime/feed/", "excluir_url": [],
+     "categoria": "Anime", "sem_filtro": True},
+    {"fonte": "Critical Hits", "site": "https://criticalhits.com.br",
+     "url": "https://criticalhits.com.br/anime/feed/", "excluir_url": [],
+     "categoria": "Anime", "sem_filtro": True},
+]
+
+# Assuntos da aba Animes (filtros da página). Vale o começo da palavra: "dublad" pega
+# dublado, dublada, dublagem...
+TEMAS_ANIME = {
+    "Dublagem": ["dublad", "dublagem"],
+    "Trailer": ["trailer", "teaser", "vídeo promocional", "clipe"],
+    "Estreia": ["estreia", "estreará", "estreiam", "data de estreia", "ganha data", "retorno"],
+    "Mangá": ["mangá", "manga"],
+}
+TEMA_RX = {
+    nome: re.compile(r"(?<!\w)(?:" + "|".join(re.escape(p) for p in palavras) + ")", re.IGNORECASE)
+    for nome, palavras in TEMAS_ANIME.items()
+}
+
 # Os dois sites também falam de cinema e séries; notícias com estas palavras no título
 # ou no resumo são ignoradas.
 PALAVRAS_BLOQUEADAS = ["filme", "filmes", "cinema", "cinemas", "netflix", "hbo max",
@@ -194,14 +218,18 @@ def _ler_item(item, feed):
         "titulo": titulo,
         "resumo": resumo,
         # usado pelos filtros PlayStation / Xbox / Nintendo / PC da página Notícias
-        "plataformas": " ".join(nome for nome, rx in PLATAFORMA_RX.items()
-                                if rx.search(titulo + " " + resumo)),
+        "plataformas": "" if feed.get("categoria") else " ".join(
+            nome for nome, rx in PLATAFORMA_RX.items() if rx.search(titulo + " " + resumo)),
+        # usado pelos filtros de assunto da aba Animes
+        "temas": " ".join(nome for nome, rx in TEMA_RX.items()
+                            if rx.search(titulo + " " + resumo)) if feed.get("categoria") else "",
         "link": link,
         "imagem": _imagem(item, conteudo + " " + descricao),
         "data": _data(_texto(item, "pubDate", NS_ATOM + "published",
                              NS_ATOM + "updated", NS_DC + "date")),
         "fonte": feed["fonte"],
-        "categoria": "Hardware" if HARDWARE.search(titulo) else "Jogos",
+        "categoria": feed.get("categoria")
+                     or ("Hardware" if HARDWARE.search(titulo) else "Jogos"),
     }
 
 
@@ -209,6 +237,8 @@ def _bloqueada(noticia, feed):
     link = noticia["link"].lower()
     if any(trecho in link for trecho in feed.get("excluir_url", [])):
         return True
+    if feed.get("sem_filtro"):
+        return False
     return bool(BLOQUEIO.search(noticia["titulo"] + " " + noticia["resumo"]))
 
 
@@ -258,11 +288,11 @@ def _atualizar(feed):
             atualizando.discard(fonte)
 
 
-def buscar_noticias():
-    """Notícias de todos os feeds, da mais nova para a mais antiga."""
+def _reunir(feeds):
+    """Notícias dos feeds indicados, da mais nova para a mais antiga."""
     primeiros, vencidos = [], []
     with trava:
-        for f in FEEDS:
+        for f in feeds:
             nome = f["fonte"]
             if nome not in cache:
                 primeiros.append(f)
@@ -276,7 +306,7 @@ def buscar_noticias():
             list(pool.map(_atualizar, primeiros))
 
     vistos, todas = set(), []
-    for feed in FEEDS:
+    for feed in feeds:
         for noticia in cache.get(feed["fonte"], (0, [], False))[1]:
             if noticia["link"] not in vistos:
                 vistos.add(noticia["link"])
@@ -284,6 +314,16 @@ def buscar_noticias():
     minimo = datetime.min.replace(tzinfo=timezone.utc)
     todas.sort(key=lambda n: n["data"] or minimo, reverse=True)
     return todas[:MAX_NOTICIAS]
+
+
+def buscar_noticias():
+    """Notícias de games (página Notícias, início e faixa "Agora")."""
+    return _reunir(FEEDS)
+
+
+def buscar_animes():
+    """Notícias de anime em português (aba Animes)."""
+    return _reunir(ANIME_FEEDS)
 
 
 def tempo_relativo(data):

@@ -4,7 +4,8 @@ from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from rawg import _get, miniatura, pegar
+from consoles import ofertas_playstation, ofertas_xbox
+from rawg import _get, miniatura, obter_varios, pegar
 
 LOJAS = {"1": "Steam", "25": "Epic Games"}
 
@@ -117,4 +118,16 @@ def _baixar():
 
 
 def buscar_ofertas():
+    """Só Steam e Epic (usada na página inicial)."""
     return pegar("ofertas", _baixar, (), [])
+
+
+def buscar_ofertas_todas():
+    """Steam, Epic, PlayStation e Xbox (página Ofertas). Cada fonte tem o seu cache;
+    se uma falhar, as outras continuam aparecendo."""
+    d = obter_varios({
+        "ofertas": (_baixar, (), []),
+        "ofertas-ps": (ofertas_playstation, (), []),
+        "ofertas-xbox": (ofertas_xbox, (), []),
+    })
+    return d["ofertas"] + d["ofertas-ps"] + d["ofertas-xbox"]

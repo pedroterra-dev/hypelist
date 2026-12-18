@@ -16,8 +16,8 @@ from flask import Flask, Response, abort, flash, redirect, render_template, requ
 from flask_wtf.csrf import CSRFError, CSRFProtect
 
 from emails import enviar
-from noticias import FEEDS, buscar_noticias, tempo_relativo
-from ofertas import brl, buscar_ofertas
+from noticias import ANIME_FEEDS, FEEDS, TEMAS_ANIME, buscar_animes, buscar_noticias, tempo_relativo
+from ofertas import brl, buscar_ofertas, buscar_ofertas_todas
 from rawg import PLATAFORMAS, calendario_completo, detalhe, home as dados_home, jogos_da_plataforma
 
 app = Flask(__name__)
@@ -89,13 +89,13 @@ app.jinja_env.filters["brl"] = brl
 
 @app.context_processor
 def injetar_noticias():
-    return {"ticker": buscar_noticias()[:8], "fontes": FEEDS,
+        return {"ticker": buscar_noticias()[:8], "fontes": FEEDS, "fontes_anime": ANIME_FEEDS,
             "giftcards_ativo": any(c["link"] for c in GIFTCARDS),
             "site_url": SITE_URL}
 
 # ---------- cache na CDN da Vercel ----------
 # Só páginas iguais para todo mundo (sem formulário/CSRF): jogo e ofertas ficam de fora.
-PAGINAS_CACHEAVEIS = {"inicio", "noticias", "calendario", "plataforma", "giftcards", "privacidade"}
+PAGINAS_CACHEAVEIS = {"inicio", "noticias", "calendario", "anime", "plataforma", "giftcards", "privacidade"}
 
 
 @app.after_request
@@ -209,6 +209,9 @@ def jogo(id_jogo):
 def noticias():
     return render_template("noticias.html", noticias=buscar_noticias())
 
+@app.route("/animes")
+def animes():
+    return render_template("animes.html", noticias=buscar_animes(), temas=list(TEMAS_ANIME))
 
 FILTROS = [("", "Todos"), ("pc", "PC"), ("playstation", "PlayStation"),
            ("xbox", "Xbox"), ("nintendo", "Nintendo")]
@@ -231,7 +234,7 @@ def calendario():
 
 @app.route("/ofertas")
 def ofertas():
-    return render_template("ofertas.html", ofertas=buscar_ofertas())
+    return render_template("ofertas.html", ofertas=buscar_ofertas_todas())
 
 
 @app.route("/giftcards")
@@ -369,7 +372,7 @@ def robots():
 
 @app.route("/sitemap.xml")
 def sitemap():
-    rotas = ["inicio", "noticias", "calendario", "ofertas", "giftcards", "privacidade"]
+    rotas = ["inicio", "noticias", "animes", "calendario", "ofertas", "giftcards", "privacidade"]
     urls = [SITE_URL + url_for(r) for r in rotas]
     urls += [SITE_URL + url_for("plataforma", slug=s) for s in MENU_PLATAFORMAS]
     urls += [SITE_URL + url_for("jogo", id_jogo=j["id"]) for j in calendario_completo()[:100]]

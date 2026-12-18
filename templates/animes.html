@@ -1,0 +1,64 @@
+{% extends "base.html" %}{% import "_blocos.html" as b %}
+{% block titulo %}Notícias de animes | Hypelist{% endblock %}
+{% block descricao %}As últimas notícias do mundo dos animes em português: estreias, trailers, dublagem e novidades das temporadas.{% endblock %}
+{% block og_imagem %}{% set capa = noticias|selectattr('imagem')|first %}{% if capa %}<meta property="og:image" content="{{ capa.imagem }}">{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block conteudo %}
+<h1>Animes</h1>
+<p class="meta">Notícias recentes do mundo dos animes, em português do Brasil, reunidas de sites especializados.</p>
+<div class="busca">
+  <input type="search" id="busca-noticias" placeholder="Buscar nas notícias de anime…" aria-label="Buscar nas notícias de anime">
+</div>
+<div class="filtros">
+  <button type="button" class="filtro ativo" data-tipo="" data-valor="">Tudo</button>
+  {% for f in fontes_anime %}<button type="button" class="filtro" data-tipo="fonte" data-valor="{{ f.fonte }}">{{ f.fonte }}</button>{% endfor %}
+  {% for t in temas %}<button type="button" class="filtro" data-tipo="temas" data-valor="{{ t }}">{{ t }}</button>{% endfor %}
+</div>
+<div id="mural">{{ b.noticias(noticias) }}</div>
+<p class="vazio" id="sem-resultado" hidden>Nenhuma notícia neste filtro agora. Escolha "Tudo".</p>
+<button type="button" class="botao" id="ver-mais" hidden>Ver mais</button>
+
+<script>
+  const cards = [...document.querySelectorAll("#mural .noticia")];
+  const filtros = [...document.querySelectorAll(".filtro")];
+  const verMais = document.querySelector("#ver-mais");
+  const busca = document.querySelector("#busca-noticias");
+  const POR_VEZ = 12;
+  let limite = POR_VEZ, atual = filtros[0];
+
+  function bate(c) {
+    const { tipo, valor } = atual.dataset;
+    if (!tipo) return true;
+    if (tipo === "temas") return c.dataset.temas.split(" ").includes(valor);
+    return c.dataset[tipo] === valor;
+  }
+
+  function mostrar() {
+    const termo = busca.value.trim().toLowerCase();
+    const lista = cards.filter(c => bate(c) && (!termo || c.textContent.toLowerCase().includes(termo)));
+    cards.forEach(c => { c.hidden = true; c.classList.remove("manchete", "lado"); });
+    lista.slice(0, limite).forEach(c => c.hidden = false);
+
+    // a mais nova com imagem vira manchete; as 3 seguintes ficam ao lado
+    const manchete = lista.find(c => c.querySelector("img")) || lista[0];
+    if (manchete) {
+      manchete.hidden = false;
+      manchete.classList.add("manchete");
+      const lados = lista.filter(c => c !== manchete).slice(0, 3);
+      lados.forEach(c => c.classList.add("lado"));
+      manchete.style.setProperty("--linhas", Math.max(1, lados.length));
+    }
+    verMais.hidden = lista.length <= limite;
+    if (cards.length) document.querySelector("#sem-resultado").hidden = lista.length > 0;
+  }
+
+  filtros.forEach(botao => botao.onclick = () => {
+    atual = botao;
+    limite = POR_VEZ;
+    filtros.forEach(f => f.classList.toggle("ativo", f === botao));
+    mostrar();
+  });
+  busca.oninput = () => { limite = POR_VEZ; mostrar(); };
+  verMais.onclick = () => { limite += POR_VEZ; mostrar(); };
+  if (cards.length) mostrar();
+</script>
+{% endblock %}
