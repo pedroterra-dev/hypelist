@@ -1,4 +1,6 @@
 import html
+import json
+import os
 import re
 import threading
 import time
@@ -9,14 +11,22 @@ from email.utils import parsedate_to_datetime
 from urllib.parse import urljoin
 from urllib.request import Request, urlopen
 
-# Para adicionar outro site, copie uma linha e troque os dados.
-# "excluir_url": notícias cujo link contenha algum desses trechos são ignoradas.
+# Fontes que alimentam a API de notícias (api-noticias/main.py). Esta lista serve só
+# para o crédito no rodapé e para os botões de filtro; as notícias em si vêm da API,
+# já reescritas em português. Se trocar os feeds da API, ajuste esta lista também.
 FEEDS = [
-    {"fonte": "IGN Brasil", "site": "https://br.ign.com",
-     "url": "http://br.ign.com/feed.xml", "excluir_url": ["/descontos/"]},
-    {"fonte": "GameVicio", "site": "https://www.gamevicio.com",
-     "url": "https://www.gamevicio.com/rss/noticias.xml", "excluir_url": []},
+    {"fonte": "Eurogamer", "site": "https://www.eurogamer.net"},
+    {"fonte": "PC Gamer", "site": "https://www.pcgamer.com"},
+    {"fonte": "GamesRadar", "site": "https://www.gamesradar.com"},
+    {"fonte": "Tom's Hardware", "site": "https://www.tomshardware.com"},
+    {"fonte": "TechPowerUp", "site": "https://www.techpowerup.com"},
+    {"fonte": "VideoCardz", "site": "https://videocardz.com"},
 ]
+
+# Endereço da API de notícias. Local: http://localhost:8000. Em produção, coloque o
+# endereço público dela na variável de ambiente NOTICIAS_API_URL.
+NOTICIAS_API_URL = os.environ.get("NOTICIAS_API_URL", "http://localhost:8000").rstrip("/")
+API_FEED = {"fonte": "API Hypelist", "api": True, "excluir_url": []}
 
 # Feeds da aba Animes. São sites só de anime, então o filtro de palavras bloqueadas
 # (filme, netflix...) não vale para eles: "sem_filtro" desliga esse filtro.
@@ -69,7 +79,7 @@ TIMEOUT = 5              # segundos de espera por feed
 TTL_OK = 900             # notícias ficam 15 minutos no cache
 TTL_ERRO = 300           # depois de uma falha, só tenta de novo em 5 minutos
 MAX_BYTES = 3_000_000    # tamanho máximo aceito por feed
-MAX_NOTICIAS = 30
+MAX_NOTICIAS = 50
 TAMANHO_RESUMO = 160
 
 NS_MEDIA = "{http://search.yahoo.com/mrss/}"
@@ -242,7 +252,50 @@ def _bloqueada(noticia, feed):
     return bool(BLOQUEIO.search(noticia["titulo"] + " " + noticia["resumo"]))
 
 
+def _baixar_api(feed):
+    """Lê as notícias já reescritas da API do Hypelist."""
+    url = "https://api.github.com/repos/xXGodPedroXx/hypelist/contents/noticias_cache.json?ref=dados"
+    pedido = Request(url, headers={
+        "User-Agent": "Hypelist/1.0",
+        "Accept": "application/vnd.github.raw+json",
+        "Authorization": f"Bearer {os.environ.get('NOTICIAS_TOKEN', '')}",
+    })
+    with urlopen(pedido, timeout=TIMEOUT) as resposta:
+        dados = json.loads(resposta.read(MAX_BYTES))
+    noticias = []
+    for n in dados.values():
+        titulo = limpar(n.get("titulo", ""))
+        link = _url(n.get("link"))          # link da matéria original (crédito)
+        if not titulo or not link:
+            continue
+        resumo = resumir(limpar(n.get("resumo", "")))
+        noticia = {
+            "id": n.get("id") or "",         # usado no endereço /noticia/<id> do Hypelist
+            "titulo": titulo,
+            "resumo": resumo,
+            # texto completo reescrito pela IA, dividido em parágrafos
+            "paragrafos": [limpar(p) for p in (n.get("texto") or "").split("\n") if limpar(p)],
+            "plataformas": " ".join(
+                nome for nome, rx in PLATAFORMA_RX.items() if rx.search(titulo + " " + resumo)),
+            "temas": "",
+            "link": link,
+            "imagem": _url(n.get("imagem")),
+            # crédito exigido por RAWG/Pexels: {"texto": "...", "link": "..."}
+            "credito_imagem": ({"texto": limpar((n.get("imagem_credito") or {}).get("texto", "")),
+                                "link": _url((n.get("imagem_credito") or {}).get("link"))}
+                               if n.get("imagem") and n.get("imagem_credito") else None),
+            "data": _data(n.get("publicado_em")),
+            "fonte": n.get("fonte") or "Hypelist",
+            "categoria": "Hardware" if n.get("categoria") == "hardware" else "Jogos",
+        }
+        if not _bloqueada(noticia, feed):   # mantém o filtro de filme/cinema/série
+            noticias.append(noticia)
+    return noticias
+
+
 def _baixar(feed):
+    if feed.get("api"):
+        return _baixar_api(feed)
     pedido = Request(feed["url"], headers={
         "User-Agent": "Hypelist/1.0 (leitor de RSS)",
         "Accept": "application/rss+xml, application/atom+xml, application/xml;q=0.9, */*;q=0.8",
@@ -318,12 +371,17 @@ def _reunir(feeds):
 
 def buscar_noticias():
     """Notícias de games (página Notícias, início e faixa "Agora")."""
-    return _reunir(FEEDS)
+    return _reunir([API_FEED])
 
 
 def buscar_animes():
     """Notícias de anime em português (aba Animes)."""
     return _reunir(ANIME_FEEDS)
+
+
+def buscar_noticia(id_noticia):
+    """Uma notícia da API pelo id (página própria /noticia/<id>)."""
+    return next((n for n in buscar_noticias() if n.get("id") == id_noticia), None)
 
 
 def tempo_relativo(data):

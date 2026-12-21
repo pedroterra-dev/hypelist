@@ -1,12 +1,12 @@
 {% macro noticias(lista) %}
 <div class="grade grade-noticias">{% for n in lista %}
   <article class="painel noticia" data-fonte="{{ n.fonte }}" data-categoria="{{ n.categoria }}" data-plataformas="{{ n.plataformas }}" data-temas="{{ n.temas }}">
-    <div class="foto"><span>{{ n.fonte }}</span>
-      <img src="{{ n.imagem }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">
+    <div class="foto"><span>{{ n.categoria }}</span>
+      {% if n.imagem %}<img src="{{ n.imagem }}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">{% endif %}
     </div>
     <div class="corpo">
       <span class="tag">{{ n.fonte }}</span>
-      <h3><a href="{{ n.link }}" target="_blank" rel="noopener noreferrer">{{ n.titulo }}</a></h3>
+      <h3><a {{ abrir(n) }}>{{ n.titulo }}</a></h3>
       {% if n.resumo %}<p class="chamada">{{ n.resumo }}</p>{% endif %}
       <p class="meta">{{ n.data|tempo }}</p>
     </div>

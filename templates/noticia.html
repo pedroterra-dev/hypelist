@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% import "_blocos.html" as b %}
+{% block titulo %}{{ n.titulo }} | Hypelist{% endblock %}
+{% block descricao %}{{ n.resumo }}{% endblock %}
+{% block og_imagem %}{% if n.imagem %}<meta property="og:image" content="{{ n.imagem }}">{% else %}{{ super() }}{% endif %}{% endblock %}
+{% block conteudo %}
+<article class="artigo">
+  <a class="voltar" href="{{ url_for('noticias') }}">← Todas as notícias</a>
+  <div class="tags"><span class="tag">{{ n.categoria }}</span></div>
+  <h1>{{ n.titulo }}</h1>
+  {% if n.resumo %}<p class="resumo-artigo">{{ n.resumo }}</p>{% endif %}
+  <p class="meta">Fonte: <a class="fonte-topo" href="{{ n.link }}" target="_blank" rel="noopener noreferrer nofollow">{{ n.fonte }}</a> · {{ n.data|tempo }}</p>
+  {% if n.imagem %}<figure class="artigo-fig">
+    <img class="artigo-img" src="{{ n.imagem }}" alt="" referrerpolicy="no-referrer" onerror="this.parentElement.remove()">
+    {% if n.credito_imagem and n.credito_imagem.texto %}<figcaption>{% if n.credito_imagem.link %}<a href="{{ n.credito_imagem.link }}" target="_blank" rel="noopener noreferrer">{{ n.credito_imagem.texto }}</a>{% else %}{{ n.credito_imagem.texto }}{% endif %}</figcaption>{% endif %}
+  </figure>{% endif %}
+  <div class="texto-artigo">
+    {% for p in n.paragrafos %}<p>{{ p }}</p>{% else %}<p>{{ n.resumo }}</p>{% endfor %}
+  </div>
+  <p class="fonte-artigo">Com informações de <a href="{{ n.link }}" target="_blank" rel="noopener noreferrer nofollow">{{ n.fonte }}</a>. Encontrou um erro? <a href="{{ url_for('sobre') }}#correcoes">Peça uma correção</a>.</p>
+</article>
+{% if relacionadas %}
+<h2>Mais notícias</h2>
+{{ b.noticias(relacionadas) }}
+{% endif %}
+{% endblock %}

@@ -16,7 +16,9 @@ from flask import Flask, Response, abort, flash, redirect, render_template, requ
 from flask_wtf.csrf import CSRFError, CSRFProtect
 
 from emails import enviar
-from noticias import ANIME_FEEDS, FEEDS, TEMAS_ANIME, buscar_animes, buscar_noticias, tempo_relativo
+from noticias import (ANIME_FEEDS, FEEDS, TEMAS_ANIME, buscar_animes, buscar_noticia,
+                      buscar_noticias, tempo_relativo)
+from markupsafe import Markup
 from ofertas import brl, buscar_ofertas, buscar_ofertas_todas
 from rawg import PLATAFORMAS, calendario_completo, detalhe, home as dados_home, jogos_da_plataforma
 
@@ -28,7 +30,7 @@ app.secret_key = _chave
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 CSRFProtect(app)
 
-BANCO = "hypelist.db"
+BANCO = "/tmp/hypelist.db" if os.environ.get("VERCEL") else "hypelist.db"
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:5000").rstrip("/")
 EMAIL_OK = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho",
@@ -87,6 +89,14 @@ app.jinja_env.filters["tempo"] = tempo_relativo
 app.jinja_env.filters["dias"] = dias
 app.jinja_env.filters["brl"] = brl
 
+
+@app.template_global()
+def abrir(n):
+    """Atributos do link de uma notícia: página própria do Hypelist (se tiver id) ou o site de origem."""
+    if n.get("id"):
+        return Markup('href="%s"') % url_for("noticia", id_noticia=n["id"])
+    return Markup('href="%s" target="_blank" rel="noopener noreferrer"') % n["link"]
+
 @app.context_processor
 def injetar_noticias():
         return {"ticker": buscar_noticias()[:8], "fontes": FEEDS, "fontes_anime": ANIME_FEEDS,
@@ -95,7 +105,7 @@ def injetar_noticias():
 
 # ---------- cache na CDN da Vercel ----------
 # Só páginas iguais para todo mundo (sem formulário/CSRF): jogo e ofertas ficam de fora.
-PAGINAS_CACHEAVEIS = {"inicio", "noticias", "calendario", "anime", "plataforma", "giftcards", "privacidade"}
+PAGINAS_CACHEAVEIS = {"inicio", "noticias", "noticia", "calendario", "anime", "plataforma", "giftcards", "privacidade", "sobre"}
 
 
 @app.after_request
@@ -209,6 +219,15 @@ def jogo(id_jogo):
 def noticias():
     return render_template("noticias.html", noticias=buscar_noticias())
 
+@app.route("/noticia/<id_noticia>")
+def noticia(id_noticia):
+    n = buscar_noticia(id_noticia)
+    if not n:
+        abort(404)
+    relacionadas = [x for x in buscar_noticias()
+                    if x["id"] != n["id"] and x["categoria"] == n["categoria"]][:3]
+    return render_template("noticia.html", n=n, relacionadas=relacionadas)
+
 @app.route("/animes")
 def animes():
     return render_template("animes.html", noticias=buscar_animes(), temas=list(TEMAS_ANIME))
@@ -241,6 +260,10 @@ def ofertas():
 def giftcards():
     return render_template("giftcards.html", cards=GIFTCARDS)
 
+
+@app.route("/sobre")
+def sobre():
+    return render_template("sobre.html")
 
 @app.route("/privacidade")
 def privacidade():
@@ -372,9 +395,10 @@ def robots():
 
 @app.route("/sitemap.xml")
 def sitemap():
-    rotas = ["inicio", "noticias", "animes", "calendario", "ofertas", "giftcards", "privacidade"]
+    rotas = ["inicio", "noticias", "animes", "calendario", "ofertas", "giftcards", "sobre", "privacidade"]
     urls = [SITE_URL + url_for(r) for r in rotas]
     urls += [SITE_URL + url_for("plataforma", slug=s) for s in MENU_PLATAFORMAS]
+    urls += [SITE_URL + url_for("noticia", id_noticia=n["id"]) for n in buscar_noticias() if n.get("id")]
     urls += [SITE_URL + url_for("jogo", id_jogo=j["id"]) for j in calendario_completo()[:100]]
     corpo = "".join(f"<url><loc>{u}</loc></url>" for u in urls)
     return Response('<?xml version="1.0" encoding="UTF-8"?>'

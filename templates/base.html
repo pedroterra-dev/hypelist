@@ -71,7 +71,7 @@
     <span class="agora">Agora</span>
     <div class="faixa">
       <div class="trilho-ticker">
-        {% for copia in range(2) %}{% for n in ticker %}<a href="{{ n.link }}" target="_blank" rel="noopener noreferrer" {% if copia %}aria-hidden="true" tabindex="-1"{% endif %}>{{ n.titulo }}</a>{% endfor %}{% endfor %}
+        {% for copia in range(2) %}{% for n in ticker %}<a {{ abrir(n) }} {% if copia %}aria-hidden="true" tabindex="-1"{% endif %}>{{ n.titulo }}</a>{% endfor %}{% endfor %}
       </div>
     </div>
   </div>
@@ -81,10 +81,10 @@
     {% for msg in get_flashed_messages() %}<p class="aviso" role="status">{{ msg }}</p>{% endfor %}
     {% block conteudo %}{% endblock %}
   </main>
-  <footer>Hypelist, 2026. Dados de jogos: <a href="https://rawg.io">RAWG</a>. Ofertas: CheapShark, PlayStation Store e Xbox Store.
+  <footer>Hypelist, 2026. Dados de jogos: <a href="https://rawg.io">RAWG</a>. Fotos: <a href="https://www.pexels.com" target="_blank" rel="noopener noreferrer">Pexels</a>. Ofertas: CheapShark, PlayStation Store e Xbox Store.
     Notícias: {% for f in fontes %}<a href="{{ f.site }}" target="_blank" rel="noopener noreferrer">{{ f.fonte }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.
     Animes: {% for f in fontes_anime %}<a href="{{ f.site }}" target="_blank" rel="noopener noreferrer">{{ f.fonte }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.
-    · <a href="{{ url_for('privacidade') }}">Privacidade</a></footer>
+    · <a href="{{ url_for('sobre') }}">Sobre e correções</a> · <a href="{{ url_for('privacidade') }}">Privacidade</a></footer>
 </div>
 </div>
 <script>

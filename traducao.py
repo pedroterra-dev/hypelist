@@ -4,7 +4,7 @@ import sqlite3
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-BANCO = "hypelist.db"
+BANCO = "/tmp/hypelist.db" if os.environ.get("VERCEL") else "hypelist.db"
 MAX_CARACTERES = 5000   # descrições enormes são cortadas para economizar a cota gratuita
 
 

@@ -300,3 +300,22 @@ a.cartao.centro{cursor:pointer}
 .oferta:hover{border-color:var(--laranja)}
 .oferta .botao::after{content:"";position:absolute;inset:0}
 .oferta:hover .botao{filter:brightness(1.1)}
+
+/* ===== página da notícia ===== */
+.artigo{max-width:760px;margin:0 auto}
+.artigo .voltar{display:inline-block;margin-top:24px;color:var(--mudo);font-size:.85rem}
+.artigo .voltar:hover{color:var(--laranja)}
+.artigo .tags{margin-top:20px}
+.artigo h1{margin:8px 0 16px}
+.resumo-artigo{font-size:1.15rem;color:var(--mudo);margin-bottom:12px}
+.artigo-img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;margin:24px 0;background:var(--linha)}
+.texto-artigo{margin-top:24px;font:400 1.15rem/1.75 "Source Serif 4",Georgia,serif}
+.texto-artigo p{margin-bottom:1.2em}
+.fonte-artigo{margin-top:32px;padding-top:16px;border-top:1px solid var(--linha);color:var(--mudo);font-size:.85rem}
+.fonte-artigo a{text-decoration:underline}
+.artigo-fig{margin:24px 0}
+.artigo-fig .artigo-img{margin:0}
+.artigo-fig figcaption{margin-top:8px;color:var(--mudo);font-size:.75rem}
+.artigo-fig figcaption a{text-decoration:underline}
+.fonte-topo{text-decoration:underline}
+.fonte-topo:hover{color:var(--laranja)}
