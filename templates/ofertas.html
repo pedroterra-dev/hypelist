@@ -4,69 +4,29 @@
 {% block conteudo %}
 <h1>Ofertas</h1>
 <p class="meta">Steam e Epic: preços convertidos para reais pela cotação do dólar do dia, por isso são aproximados (fonte: CheapShark). PlayStation e Xbox: preços em reais da loja brasileira.</p>
-<div class="filtros-ofertas">
-  <div class="filtros" id="f-loja">
-    <button type="button" class="filtro ativo" data-valor="">Todas</button>
-    <button type="button" class="filtro" data-valor="Steam">Steam</button>
-    <button type="button" class="filtro" data-valor="Epic Games">Epic Games</button>
-    <button type="button" class="filtro" data-valor="PlayStation">PlayStation</button>
-    <button type="button" class="filtro" data-valor="Xbox">Xbox</button>
-    <button type="button" class="filtro" data-valor="Nintendo">Nintendo</button>
+<form class="filtros-ofertas" method="get">
+  <div class="filtros">
+    {% for valor in [''] + lojas %}
+    <a class="filtro {% if valor == loja %}ativo{% endif %}" href="{{ url_for('ofertas', loja=valor or None, desconto=minimo or None, ordem=ordem or None) }}">{{ valor or 'Todas' }}</a>
+    {% endfor %}
   </div>
+  {% if loja %}<input type="hidden" name="loja" value="{{ loja }}">{% endif %}
   <label>Desconto mínimo
-    <select id="f-desc"><option value="0">Qualquer</option><option value="50">50%</option><option value="75">75%</option><option value="90">90%</option></select></label>
+    <select name="desconto" onchange="this.form.submit()">{% for v in [0, 50, 75, 90] %}<option value="{{ v }}" {% if v == minimo %}selected{% endif %}>{{ (v ~ '%') if v else 'Qualquer' }}</option>{% endfor %}</select></label>
   <label>Ordenar
-    <select id="f-ordem"><option value="ordem">Melhores ofertas</option><option value="desc">Maior desconto</option><option value="menor">Menor preço</option><option value="maior">Maior preço</option></select></label>
-</div>
-{{ b.ofertas(ofertas) }}
-<p class="vazio" id="sem-ofertas" hidden>Nenhuma oferta com esses filtros.</p>
-
-<h2>Avise-me quando baixar</h2>
-<form method="post" action="{{ url_for('criar_alerta') }}" class="painel">
-  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-  <input type="hidden" name="volta" value="{{ request.path }}">
-  <label>Jogo <input name="jogo" required maxlength="120"></label>
-  <label>E-mail <input name="email" type="email" required autocomplete="email"></label>
-  <label class="aceite"><input type="checkbox" name="aceito" required>
-    Concordo com a <a href="{{ url_for('privacidade') }}">política de privacidade</a>.</label>
-  <button class="botao">Criar alerta</button>
+    <select name="ordem" onchange="this.form.submit()">{% for v, nome in [('', 'Melhores ofertas'), ('desc', 'Maior desconto'), ('menor', 'Menor preço'), ('maior', 'Maior preço')] %}<option value="{{ v }}" {% if v == ordem %}selected{% endif %}>{{ nome }}</option>{% endfor %}</select></label>
 </form>
+{{ b.ofertas(ofertas) }}
+{% if paginas > 1 %}
+<nav class="paginacao" aria-label="Páginas">
+  {% macro link(n) %}<a class="filtro {% if n == pagina %}ativo{% endif %}" {% if n == pagina %}aria-current="page"{% endif %} href="{{ url_for('ofertas', loja=loja or None, desconto=minimo or None, ordem=ordem or None, pagina=n) }}">{{ n }}</a>{% endmacro %}
+  {# grupos de 5 páginas: 1-5, 6-10, 11-15... #}
+  {% set de = (pagina - 1) // 5 * 5 + 1 %}
+  {% set ate = [de + 4, paginas]|min %}
+  {% if de > 1 %}{{ link(de - 1) }}<span>…</span>{% endif %}
+  {% for n in range(de, ate + 1) %}{{ link(n) }}{% endfor %}
+  {% if ate < paginas %}<span>…</span>{{ link(ate + 1) }}{% endif %}
+</nav>
+{% endif %}
 
-<button type="button" class="botao" id="mais" hidden>Carregar mais</button>
-
-<script>
-(function () {
-  const cards = [...document.querySelectorAll("#grade-ofertas .oferta")];
-  if (!cards.length) return;
-  const lojas = [...document.querySelectorAll("#f-loja .filtro")];
-  const desc = document.querySelector("#f-desc"), ordem = document.querySelector("#f-ordem");
-  const vazio = document.querySelector("#sem-ofertas"), mais = document.querySelector("#mais");
-  const LOTE = 48;
-  let loja = "", visiveis = LOTE;
-  const n = (c, k) => parseFloat(c.dataset[k]);
-  const ordens = {
-    ordem: (a, b) => n(a, "ordem") - n(b, "ordem"),
-    desc: (a, b) => n(b, "desconto") - n(a, "desconto"),
-    menor: (a, b) => n(a, "preco") - n(b, "preco"),
-    maior: (a, b) => n(b, "preco") - n(a, "preco"),
-  };
-  function aplicar() {
-    const minimo = +desc.value;
-    const ok = cards.filter(c => (!loja || c.dataset.loja === loja) && n(c, "desconto") >= minimo);
-    cards.forEach(c => c.hidden = true);
-    ok.sort(ordens[ordem.value]).forEach((c, i) => { c.hidden = i >= visiveis; c.style.order = i; });
-    vazio.hidden = ok.length > 0;
-    mais.hidden = ok.length <= visiveis;
-  }
-  lojas.forEach(b => b.onclick = () => {
-    loja = b.dataset.valor;
-    visiveis = LOTE;
-    lojas.forEach(x => x.classList.toggle("ativo", x === b));
-    aplicar();
-  });
-  desc.onchange = ordem.onchange = () => { visiveis = LOTE; aplicar(); };
-  mais.onclick = () => { visiveis += LOTE; aplicar(); };
-  aplicar();
-})();
-</script>
 {% endblock %}

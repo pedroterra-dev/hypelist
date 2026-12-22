@@ -17,7 +17,7 @@
     </div>
     <section class="painel">
       <h2>Histórico de preços</h2>
-      {% if o.historico %}
+      {% if o.historico and o.historico.mudancas|length > 1 %}
       <div class="historico">
         <p class="meta">{{ o.historico.topo|brl }}</p>
         <svg viewBox="0 0 200 60" preserveAspectRatio="none" role="img" aria-label="Histórico de preço de {{ o.nome }}">
@@ -27,7 +27,7 @@
         <p class="meta">De {{ o.historico.desde }} até hoje</p>
       </div>
       <table>{% for data, preco in o.historico.mudancas %}<tr><td>{{ data }}</td><td>{{ preco|brl }}</td></tr>{% endfor %}</table>
-      {% else %}<p class="meta">Ainda não há histórico para este jogo.</p>{% endif %}
+      {% else %}<p class="meta">O gráfico aparece quando o preço mudar pela primeira vez.</p>{% endif %}
     </section>
     {% if o.loja in ("Steam", "Epic Games") %}<p class="meta">Preço aproximado, convertido do dólar.</p>{% endif %}
   </div>

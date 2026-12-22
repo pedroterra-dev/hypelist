@@ -48,16 +48,6 @@
   {% endfor %}</div>
   {% endif %}
 
-  <h2>Avise-me quando entrar em promoção</h2>
-  <form method="post" action="{{ url_for('criar_alerta') }}" class="painel">
-    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <input type="hidden" name="jogo" value="{{ j.nome }}">
-    <input type="hidden" name="volta" value="{{ request.path }}">
-    <label>E-mail <input name="email" type="email" required autocomplete="email"></label>
-    <label class="aceite"><input type="checkbox" name="aceito" required>
-      Concordo com a <a href="{{ url_for('privacidade') }}">política de privacidade</a>.</label>
-    <button class="botao">Criar alerta</button>
-  </form>
 </article>
 {% if j.fotos %}
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Imagem ampliada" hidden>

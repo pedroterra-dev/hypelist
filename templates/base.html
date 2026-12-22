@@ -63,7 +63,6 @@
       {% if rota != 'giftcards' or giftcards_ativo %}<a href="{{ url_for(rota) }}" {% if request.endpoint == rota %}class="ativo" aria-current="page"{% endif %}>{{ nome }}</a>{% endif %}
       {% endfor %}
     </nav>
-    <a class="botao-topo" href="{{ url_for('ofertas') }}">Criar alerta</a>
   </header>
 
   {% if ticker %}
