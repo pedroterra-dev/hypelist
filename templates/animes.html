@@ -10,7 +10,6 @@
 </div>
 <div class="filtros">
   <button type="button" class="filtro ativo" data-tipo="" data-valor="">Tudo</button>
-  {% for f in fontes_anime %}<button type="button" class="filtro" data-tipo="fonte" data-valor="{{ f.fonte }}">{{ f.fonte }}</button>{% endfor %}
   {% for t in temas %}<button type="button" class="filtro" data-tipo="temas" data-valor="{{ t }}">{{ t }}</button>{% endfor %}
 </div>
 <div id="mural">{{ b.noticias(noticias) }}</div>

@@ -41,9 +41,9 @@ GEMINI_CHAVE = os.getenv("GEMINI_API_KEY", "")
 PAUSA_ENTRE_LOTES = float(os.getenv("PAUSA_ENTRE_LOTES", "5"))  # respeita o limite do plano gratuito
 INTERVALO_MIN = int(os.getenv("INTERVALO_MIN", "30"))  # de quanto em quanto tempo atualiza
 POR_FEED = int(os.getenv("POR_FEED", "8"))  # itens lidos de cada feed
-MAX_NOVAS_POR_CICLO = int(os.getenv("MAX_NOVAS_POR_CICLO", "24"))  # limita custo
+MAX_NOVAS_POR_CICLO = int(os.getenv("MAX_NOVAS_POR_CICLO", "36"))  # limita custo
 TAMANHO_LOTE = 6  # notícias reescritas por chamada
-MAX_NO_CACHE = 200
+MAX_NO_CACHE = 400
 ORIGENS_PERMITIDAS = os.getenv("ORIGENS_PERMITIDAS", "*").split(",")
 CACHE_ARQUIVO = Path(__file__).with_name("noticias_cache.json")
 
@@ -57,13 +57,18 @@ FEEDS = [
     {"fonte": "Tom's Hardware", "url": "https://www.tomshardware.com/feeds/all", "categoria": "hardware"},
     {"fonte": "TechPowerUp", "url": "https://www.techpowerup.com/rss/news", "categoria": "hardware"},
     {"fonte": "VideoCardz", "url": "https://videocardz.com/feed", "categoria": "hardware"},
+    # Animes
+    {"fonte": "Anime News Network", "url": "https://www.animenewsnetwork.com/news/rss.xml?ann-edition=us", "categoria": "anime"},
+    {"fonte": "MyAnimeList", "url": "https://myanimelist.net/rss/news.xml", "categoria": "anime"},
+    {"fonte": "Anime Corner", "url": "https://animecorner.me/feed/", "categoria": "anime"},
 ]
 
-PROMPT_SISTEMA = """Você é redator de um site brasileiro de games e hardware.
+PROMPT_SISTEMA = """Você é redator de um site brasileiro de games, hardware e animes.
 Vai receber itens com título e resumo de notícias (geralmente em inglês).
 Para cada item, escreva uma notícia ORIGINAL em português do Brasil, com suas próprias palavras.
 
 Regras:
+- Mantenha nomes de obras, personagens e estúdios; não invente título em português.
 - Use somente informações presentes no material recebido. Não invente fatos, números, datas ou citações.
 - Não copie frases do original nem traduza literalmente; reescreva a estrutura e o vocabulário.
 - Não use trechos entre aspas do original.

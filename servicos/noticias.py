@@ -30,13 +30,11 @@ API_FEED = {"fonte": "API Hypelist", "api": True, "excluir_url": []}
 
 # Feeds da aba Animes. São sites só de anime, então o filtro de palavras bloqueadas
 # (filme, netflix...) não vale para eles: "sem_filtro" desliga esse filtro.
+# Fontes de anime: também entram pela API (api-noticias/main.py). Aqui são só o crédito.
 ANIME_FEEDS = [
-    {"fonte": "JBox", "site": "https://www.jbox.com.br",
-     "url": "https://www.jbox.com.br/categoria/anime/feed/", "excluir_url": [],
-     "categoria": "Anime", "sem_filtro": True},
-    {"fonte": "Critical Hits", "site": "https://criticalhits.com.br",
-     "url": "https://criticalhits.com.br/anime/feed/", "excluir_url": [],
-     "categoria": "Anime", "sem_filtro": True},
+    {"fonte": "Anime News Network", "site": "https://www.animenewsnetwork.com"},
+    {"fonte": "MyAnimeList", "site": "https://myanimelist.net"},
+    {"fonte": "Anime Corner", "site": "https://animecorner.me"},
 ]
 
 # Assuntos da aba Animes (filtros da página). Vale o começo da palavra: "dublad" pega
@@ -269,15 +267,17 @@ def _baixar_api(feed):
         if not titulo or not link:
             continue
         resumo = resumir(limpar(n.get("resumo", "")))
+        anime = n.get("categoria") == "anime"
         noticia = {
             "id": n.get("id") or "",         # usado no endereço /noticia/<id> do Hypelist
             "titulo": titulo,
             "resumo": resumo,
             # texto completo reescrito pela IA, dividido em parágrafos
             "paragrafos": [limpar(p) for p in (n.get("texto") or "").split("\n") if limpar(p)],
-            "plataformas": " ".join(
+            "plataformas": "" if anime else " ".join(
                 nome for nome, rx in PLATAFORMA_RX.items() if rx.search(titulo + " " + resumo)),
-            "temas": "",
+            "temas": " ".join(nome for nome, rx in TEMA_RX.items()
+                              if rx.search(titulo + " " + resumo)) if anime else "",
             "link": link,
             "imagem": _url(n.get("imagem")),
             # crédito exigido por RAWG/Pexels: {"texto": "...", "link": "..."}
@@ -286,9 +286,9 @@ def _baixar_api(feed):
                                if n.get("imagem") and n.get("imagem_credito") else None),
             "data": _data(n.get("publicado_em")),
             "fonte": n.get("fonte") or "Hypelist",
-            "categoria": "Hardware" if n.get("categoria") == "hardware" else "Jogos",
+            "categoria": "Anime" if anime else "Hardware" if n.get("categoria") == "hardware" else "Jogos",
         }
-        if not _bloqueada(noticia, feed):   # mantém o filtro de filme/cinema/série
+        if anime or not _bloqueada(noticia, feed):   # mantém o filtro de filme/cinema/série
             noticias.append(noticia)
     return noticias
 
@@ -366,22 +366,24 @@ def _reunir(feeds):
                 todas.append(noticia)
     minimo = datetime.min.replace(tzinfo=timezone.utc)
     todas.sort(key=lambda n: n["data"] or minimo, reverse=True)
-    return todas[:MAX_NOTICIAS]
+    return todas
 
 
 def buscar_noticias():
     """Notícias de games (página Notícias, início e faixa "Agora")."""
-    return _reunir([API_FEED])
+    return [n for n in _reunir([API_FEED]) if n["categoria"] != "Anime"][:MAX_NOTICIAS]
 
 
 def buscar_animes():
-    """Notícias de anime em português (aba Animes)."""
-    return _reunir(ANIME_FEEDS)
+    """Notícias de anime reescritas pela API (aba Animes)."""
+    lista = [n for n in _reunir([API_FEED]) if n["categoria"] == "Anime"][:MAX_NOTICIAS]
+    _completar_imagens(lista)
+    return lista
 
 
 def buscar_noticia(id_noticia):
     """Uma notícia da API pelo id (página própria /noticia/<id>)."""
-    return next((n for n in buscar_noticias() if n.get("id") == id_noticia), None)
+    return next((n for n in _reunir([API_FEED]) if n.get("id") == id_noticia), None)
 
 
 def tempo_relativo(data):

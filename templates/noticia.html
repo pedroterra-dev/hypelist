@@ -4,7 +4,8 @@
 {% block og_imagem %}{% if n.imagem %}<meta property="og:image" content="{{ n.imagem }}">{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block conteudo %}
 <article class="artigo">
-  <a class="voltar" href="{{ url_for('noticias') }}">← Todas as notícias</a>
+  {% set anime = n.categoria == 'Anime' %}
+  <a class="voltar" href="{{ url_for('animes' if anime else 'noticias') }}">← {{ 'Todas as notícias de anime' if anime else 'Todas as notícias' }}</a>
   <div class="tags"><span class="tag">{{ n.categoria }}</span></div>
   <h1>{{ n.titulo }}</h1>
   {% if n.resumo %}<p class="resumo-artigo">{{ n.resumo }}</p>{% endif %}

@@ -189,7 +189,7 @@ def noticia(id_noticia):
     n = buscar_noticia(id_noticia)
     if not n:
         abort(404)
-    relacionadas = [x for x in buscar_noticias()
+    relacionadas = [x for x in (buscar_animes() if n["categoria"] == "Anime" else buscar_noticias())
                     if x["id"] != n["id"] and x["categoria"] == n["categoria"]][:3]
     return render_template("noticia.html", n=n, relacionadas=relacionadas)
 
@@ -325,7 +325,7 @@ def sitemap():
     rotas = ["inicio", "noticias", "animes", "calendario", "ofertas", "sobre", "privacidade"]
     urls = [SITE_URL + url_for(r) for r in rotas]
     urls += [SITE_URL + url_for("plataforma", slug=s) for s in MENU_PLATAFORMAS]
-    urls += [SITE_URL + url_for("noticia", id_noticia=n["id"]) for n in buscar_noticias() if n.get("id")]
+    urls += [SITE_URL + url_for("noticia", id_noticia=n["id"]) for n in buscar_noticias() + buscar_animes() if n.get("id")]
     urls += [SITE_URL + url_for("jogo", id_jogo=j["id"]) for j in calendario_completo()[:100]]
     corpo = "".join(f"<url><loc>{u}</loc></url>" for u in urls)
     return Response('<?xml version="1.0" encoding="UTF-8"?>'
