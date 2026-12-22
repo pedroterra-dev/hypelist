@@ -36,7 +36,7 @@
       <p class="meta">Menor em {{ o.historico.menor_data }} · registrando desde {{ o.historico.desde }}</p>
     </details>
     {% endif %}
-    <a class="botao" href="{{ o.link }}" target="_blank" rel="noopener noreferrer sponsored">Ver oferta</a>
+    <a class="botao" href="{{ url_for('oferta', codigo=id_oferta(o)) }}">Ver preço</a>
   </article>
 {% else %}<p class="vazio">Não foi possível carregar as ofertas agora. Tente de novo em alguns minutos.</p>{% endfor %}</div>
 {% endmacro %}

@@ -81,7 +81,7 @@
     {% for msg in get_flashed_messages() %}<p class="aviso" role="status">{{ msg }}</p>{% endfor %}
     {% block conteudo %}{% endblock %}
   </main>
-  <footer>Hypelist, 2026. Dados de jogos: <a href="https://rawg.io">RAWG</a>. Fotos: <a href="https://www.pexels.com" target="_blank" rel="noopener noreferrer">Pexels</a>. Ofertas: CheapShark, PlayStation Store e Xbox Store.
+  <footer>Hypelist, 2026. Dados de jogos: <a href="https://rawg.io">RAWG</a>. Fotos: <a href="https://www.pexels.com" target="_blank" rel="noopener noreferrer">Pexels</a>. Ofertas: CheapShark, PlayStation Store, Xbox Store e Nintendo.
     Notícias: {% for f in fontes %}<a href="{{ f.site }}" target="_blank" rel="noopener noreferrer">{{ f.fonte }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.
     Animes: {% for f in fontes_anime %}<a href="{{ f.site }}" target="_blank" rel="noopener noreferrer">{{ f.fonte }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.
     · <a href="{{ url_for('sobre') }}">Sobre e correções</a> · <a href="{{ url_for('privacidade') }}">Privacidade</a></footer>

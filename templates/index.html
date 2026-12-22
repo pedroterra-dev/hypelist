@@ -48,7 +48,7 @@
   </a>
   {% endif %}
   {% if melhor %}
-  <a class="painel hoje-card" href="{{ melhor.link }}" target="_blank" rel="noopener noreferrer sponsored">
+  <a class="painel hoje-card" href="{{ url_for('oferta', codigo=id_oferta(melhor)) }}">
     {% if melhor.imagem %}<img src="{{ melhor.imagem }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
     <div>
       <span class="tag">Melhor oferta</span>
@@ -59,7 +59,7 @@
   </a>
   {% endif %}
   {% if gratis %}
-  <a class="painel hoje-card" href="{{ gratis.link }}" target="_blank" rel="noopener noreferrer sponsored">
+  <a class="painel hoje-card" href="{{ url_for('oferta', codigo=id_oferta(gratis)) }}">
     {% if gratis.imagem %}<img src="{{ gratis.imagem }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
     <div>
       <span class="tag">Grátis agora</span>

@@ -62,7 +62,8 @@ def _resumo(item, dia):
     data_menor, menor = min(pontos, key=lambda x: x[1])
     return {"menor": menor, "menor_data": data_menor.strftime("%d/%m/%Y"),
             "desde": inicio.strftime("%d/%m/%Y"), "caminho": caminho + "H200",
-            "y_cheio": y(item["cheio"])}
+            "y_cheio": y(item["cheio"]), "topo": topo,
+            "mudancas": [(d.strftime("%d/%m/%Y"), p) for d, p in reversed(pontos)]}
 
 
 def juntar(ofertas):

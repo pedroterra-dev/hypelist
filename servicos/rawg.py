@@ -12,7 +12,7 @@ from zoneinfo import ZoneInfo
 ARQUIVO_CHAVE = Path(__file__).resolve().parent.parent / "chave_rawg.txt"
 PLATAFORMAS = {"PC": 1, "PlayStation": 2, "Xbox": 3, "Nintendo Switch": 7}
 
-TIMEOUT = 5
+TIMEOUT = 10
 TTL_OK = 3600       # dados bons ficam 1 hora
 TTL_ERRO = 300      # depois de falha, tenta de novo em 5 minutos
 MAX_CACHE = 400
@@ -64,7 +64,13 @@ def buscar(plataforma=None, quantos=24, paginas=1, dias=365):
         }
         if plataforma:
             params["parent_platforms"] = plataforma
-        dados = _get("games", **params)
+        try:
+            dados = _get("games", **params)
+        except Exception as erro:
+            if not jogos:
+                raise
+            print(f"RAWG: parei na página {pagina}: {erro!r}")
+            break                                  # mostra o que já veio
         for j in dados["results"]:
             if not j.get("released"):
                 continue

@@ -1,3 +1,4 @@
+import hashlib
 import os
 import re
 import secrets
@@ -105,7 +106,7 @@ def injetar_noticias():
 
 # ---------- cache na CDN da Vercel ----------
 # Só páginas iguais para todo mundo (sem formulário/CSRF): jogo e ofertas ficam de fora.
-PAGINAS_CACHEAVEIS = {"inicio", "noticias", "noticia", "calendario", "animes", "plataforma", "giftcards", "privacidade", "sobre"}
+PAGINAS_CACHEAVEIS = {"inicio", "noticias", "noticia", "calendario", "animes", "plataforma", "giftcards", "privacidade", "sobre", "oferta"}
 
 
 @app.after_request
@@ -254,6 +255,19 @@ def calendario():
 @app.route("/ofertas")
 def ofertas():
     return render_template("ofertas.html", ofertas=juntar(buscar_ofertas_todas()))
+
+
+@app.template_global()
+def id_oferta(o):
+    return hashlib.sha1(o["link"].encode()).hexdigest()[:12]
+
+
+@app.route("/oferta/<codigo>")
+def oferta(codigo):
+    achada = next((o for o in buscar_ofertas_todas() if id_oferta(o) == codigo), None)
+    if not achada:
+        abort(404)
+    return render_template("oferta.html", o=juntar([achada])[0])
 
 
 @app.route("/giftcards")

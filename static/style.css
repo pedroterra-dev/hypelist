@@ -326,3 +326,12 @@ a.cartao.centro{cursor:pointer}
 .historico .serie{stroke:var(--laranja)}
 .historico .cheio{stroke:var(--linha);stroke-dasharray:4}
 .oferta[hidden]{display:none}
+.pagina-oferta{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:24px;margin:24px 0}
+.pagina-oferta img{width:100%;display:block;margin-bottom:16px}
+.numeros{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px}
+.numeros .painel{flex:1;min-width:140px}
+.numeros strong{display:block;font-size:1.5rem;color:var(--laranja)}
+.pagina-oferta .historico svg{height:220px}
+.pagina-oferta table{width:100%;border-collapse:collapse}
+.pagina-oferta td{padding:8px 0;border-top:1px solid var(--linha)}
+@media(max-width:700px){.pagina-oferta{grid-template-columns:1fr}}

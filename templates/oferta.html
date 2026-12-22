@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}{{ o.nome }}: preço na {{ o.loja }} | Hypelist{% endblock %}
+{% block conteudo %}
+<a class="voltar" href="{{ url_for('ofertas') }}">← Todas as ofertas</a>
+<h1>{{ o.nome }}</h1>
+<p class="meta">{{ o.loja }}</p>
+<div class="pagina-oferta">
+  <div>
+    {% if o.imagem %}<img src="{{ o.imagem }}" alt="Capa de {{ o.nome }}">{% endif %}
+    <a class="botao" href="{{ o.link }}" target="_blank" rel="noopener noreferrer sponsored">Ver na loja</a>
+  </div>
+  <div>
+    <div class="numeros">
+      <div class="painel">Preço atual<strong>{% if o.gratis %}Grátis{% else %}{{ o.por_brl|brl }}{% endif %}</strong>-{{ o.desconto }}%</div>
+      <div class="painel">Preço cheio<strong>{{ o.de_brl|brl }}</strong></div>
+      {% if o.historico %}<div class="painel">Menor registrado<strong>{{ o.historico.menor|brl }}</strong>em {{ o.historico.menor_data }}</div>{% endif %}
+    </div>
+    <section class="painel">
+      <h2>Histórico de preços</h2>
+      {% if o.historico %}
+      <div class="historico">
+        <p class="meta">{{ o.historico.topo|brl }}</p>
+        <svg viewBox="0 0 200 60" preserveAspectRatio="none" role="img" aria-label="Histórico de preço de {{ o.nome }}">
+          <path class="cheio" d="M0 {{ o.historico.y_cheio }}H200"/>
+          <path class="serie" d="{{ o.historico.caminho }}"/>
+        </svg>
+        <p class="meta">De {{ o.historico.desde }} até hoje</p>
+      </div>
+      <table>{% for data, preco in o.historico.mudancas %}<tr><td>{{ data }}</td><td>{{ preco|brl }}</td></tr>{% endfor %}</table>
+      {% else %}<p class="meta">Ainda não há histórico para este jogo.</p>{% endif %}
+    </section>
+    {% if o.loja in ("Steam", "Epic Games") %}<p class="meta">Preço aproximado, convertido do dólar.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
