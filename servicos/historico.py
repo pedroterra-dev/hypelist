@@ -5,11 +5,11 @@ import os
 import sys
 from datetime import date, timedelta
 from pathlib import Path
-from nintendo import ofertas_nintendo
+from .nintendo import ofertas_nintendo
 from urllib.request import Request, urlopen
 
-from consoles import ofertas_playstation, ofertas_xbox
-from rawg import hoje, pegar
+from .consoles import ofertas_playstation, ofertas_xbox
+from .rawg import hoje, pegar
 
 ARQUIVO = Path("historico.json")
 

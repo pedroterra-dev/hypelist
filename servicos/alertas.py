@@ -2,8 +2,8 @@ import json
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from emails import enviar
-from ofertas import brl, cotacao
+from .emails import enviar
+from .ofertas import brl, cotacao
 
 DESCONTO_MINIMO = 30  # só avisa se o desconto for de pelo menos 30%
 

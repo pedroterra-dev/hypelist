@@ -1,7 +1,7 @@
 import json
 from urllib.request import Request, urlopen
 
-from consoles import MAX_OFERTAS, _finalizar, _oferta
+from .consoles import MAX_OFERTAS, _finalizar, _oferta
 
 # Busca usada pela loja nintendo.com/pt-br (não é oficial e pode mudar).
 APP_ID = "U3B6GR4UA3"
