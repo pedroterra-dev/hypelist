@@ -319,3 +319,10 @@ a.cartao.centro{cursor:pointer}
 .artigo-fig figcaption a{text-decoration:underline}
 .fonte-topo{text-decoration:underline}
 .fonte-topo:hover{color:var(--laranja)}
+.historico{position:relative;z-index:2;margin-bottom:12px;font-size:.85rem}
+.historico summary{cursor:pointer;color:var(--mudo)}
+.historico svg{width:100%;height:70px;margin:8px 0}
+.historico path{fill:none;stroke-width:2;vector-effect:non-scaling-stroke}
+.historico .serie{stroke:var(--laranja)}
+.historico .cheio{stroke:var(--linha);stroke-dasharray:4}
+.oferta[hidden]{display:none}

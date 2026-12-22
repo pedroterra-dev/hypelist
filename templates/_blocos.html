@@ -26,6 +26,16 @@
     <h3>{{ o.nome }}</h3>
     <p class="meta">{{ o.loja }}</p>
     <p class="preco">{% if o.gratis %}<s>{{ o.de_brl|brl }}</s> <strong>Grátis</strong>{% else %}<s>{{ o.de_brl|brl }}</s> <strong>{{ o.por_brl|brl }}</strong>{% endif %}</p>
+        {% if o.historico %}
+    <details class="historico">
+      <summary>Menor preço registrado: {{ o.historico.menor|brl }}</summary>
+      <svg viewBox="0 0 200 60" preserveAspectRatio="none" role="img" aria-label="Histórico de preço de {{ o.nome }}">
+        <path class="cheio" d="M0 {{ o.historico.y_cheio }}H200"/>
+        <path class="serie" d="{{ o.historico.caminho }}"/>
+      </svg>
+      <p class="meta">Menor em {{ o.historico.menor_data }} · registrando desde {{ o.historico.desde }}</p>
+    </details>
+    {% endif %}
     <a class="botao" href="{{ o.link }}" target="_blank" rel="noopener noreferrer sponsored">Ver oferta</a>
   </article>
 {% else %}<p class="vazio">Não foi possível carregar as ofertas agora. Tente de novo em alguns minutos.</p>{% endfor %}</div>

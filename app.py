@@ -4,6 +4,7 @@ import re
 import secrets
 import sqlite3
 import time
+from historico import juntar
 from flask.sessions import SecureCookieSessionInterface
 from datetime import datetime, timedelta, timezone
 from itertools import groupby
@@ -253,7 +254,7 @@ def calendario():
 
 @app.route("/ofertas")
 def ofertas():
-    return render_template("ofertas.html", ofertas=buscar_ofertas_todas())
+    return render_template("ofertas.html", ofertas=juntar(buscar_ofertas_todas()))
 
 
 @app.route("/giftcards")

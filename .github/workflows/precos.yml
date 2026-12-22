@@ -1,0 +1,33 @@
+name: precos
+on:
+  schedule:
+    - cron: "23 */12 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: precos
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Recuperar historico
+        run: |
+          ramo=$(git ls-remote --heads origin precos)
+          if [ -n "$ramo" ]; then
+            git fetch origin precos
+            git show FETCH_HEAD:historico.json > historico.json
+          fi
+      - run: python historico.py
+      - name: Publicar no branch precos
+        run: |
+          mkdir out && cp historico.json ofertas.json out/
+          echo '{"git":{"deploymentEnabled":false}}' > out/vercel.json
+          cd out && git init -q -b precos
+          git config user.name bot
+          git config user.email bot@users.noreply.github.com
+          git add . && git commit -qm precos
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" precosSe eu 

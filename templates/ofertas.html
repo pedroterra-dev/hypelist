@@ -11,6 +11,7 @@
     <button type="button" class="filtro" data-valor="Epic Games">Epic Games</button>
     <button type="button" class="filtro" data-valor="PlayStation">PlayStation</button>
     <button type="button" class="filtro" data-valor="Xbox">Xbox</button>
+    <button type="button" class="filtro" data-valor="Nintendo">Nintendo</button>
   </div>
   <label>Desconto mínimo
     <select id="f-desc"><option value="0">Qualquer</option><option value="50">50%</option><option value="75">75%</option><option value="90">90%</option></select></label>
@@ -31,14 +32,17 @@
   <button class="botao">Criar alerta</button>
 </form>
 
+<button type="button" class="botao" id="mais" hidden>Carregar mais</button>
+
 <script>
 (function () {
   const cards = [...document.querySelectorAll("#grade-ofertas .oferta")];
   if (!cards.length) return;
   const lojas = [...document.querySelectorAll("#f-loja .filtro")];
   const desc = document.querySelector("#f-desc"), ordem = document.querySelector("#f-ordem");
-  const vazio = document.querySelector("#sem-ofertas");
-  let loja = "";
+  const vazio = document.querySelector("#sem-ofertas"), mais = document.querySelector("#mais");
+  const LOTE = 48;
+  let loja = "", visiveis = LOTE;
   const n = (c, k) => parseFloat(c.dataset[k]);
   const ordens = {
     ordem: (a, b) => n(a, "ordem") - n(b, "ordem"),
@@ -50,15 +54,19 @@
     const minimo = +desc.value;
     const ok = cards.filter(c => (!loja || c.dataset.loja === loja) && n(c, "desconto") >= minimo);
     cards.forEach(c => c.hidden = true);
-    ok.sort(ordens[ordem.value]).forEach((c, i) => { c.hidden = false; c.style.order = i; });
+    ok.sort(ordens[ordem.value]).forEach((c, i) => { c.hidden = i >= visiveis; c.style.order = i; });
     vazio.hidden = ok.length > 0;
+    mais.hidden = ok.length <= visiveis;
   }
   lojas.forEach(b => b.onclick = () => {
     loja = b.dataset.valor;
+    visiveis = LOTE;
     lojas.forEach(x => x.classList.toggle("ativo", x === b));
     aplicar();
   });
-  desc.onchange = ordem.onchange = aplicar;
+  desc.onchange = ordem.onchange = () => { visiveis = LOTE; aplicar(); };
+  mais.onclick = () => { visiveis += LOTE; aplicar(); };
+  aplicar();
 })();
 </script>
 {% endblock %}

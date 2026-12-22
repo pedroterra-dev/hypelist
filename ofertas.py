@@ -2,6 +2,7 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlencode
+from historico import baixar_ofertas
 from urllib.request import Request, urlopen
 
 from consoles import ofertas_playstation, ofertas_xbox
@@ -123,11 +124,8 @@ def buscar_ofertas():
 
 
 def buscar_ofertas_todas():
-    """Steam, Epic, PlayStation e Xbox (página Ofertas). Cada fonte tem o seu cache;
-    se uma falhar, as outras continuam aparecendo."""
     d = obter_varios({
         "ofertas": (_baixar, (), []),
-        "ofertas-ps": (ofertas_playstation, (), []),
-        "ofertas-xbox": (ofertas_xbox, (), []),
+        "ofertas-consoles": (baixar_ofertas, (), []),
     })
-    return d["ofertas"] + d["ofertas-ps"] + d["ofertas-xbox"]
+    return d["ofertas"] + d["ofertas-consoles"]

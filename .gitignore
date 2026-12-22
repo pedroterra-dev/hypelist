@@ -5,3 +5,5 @@ venv/
 *.db
 .vercel/
 api-noticias/noticias_cache.json
+historico.json
+ofertas.json
