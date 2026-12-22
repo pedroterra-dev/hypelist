@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+  actions: write
 concurrency: precos
 jobs:
   coletar:
@@ -31,3 +32,7 @@ jobs:
           git config user.email bot@users.noreply.github.com
           git add . && git commit -qm precos
           git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" precos
+      - name: Manter agendamento ativo
+        run: gh workflow enable precos.yml --repo ${{ github.repository }}
+        env:
+          GH_TOKEN: ${{ github.token }}
