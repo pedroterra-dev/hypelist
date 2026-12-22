@@ -335,3 +335,10 @@ a.cartao.centro{cursor:pointer}
 .pagina-oferta table{width:100%;border-collapse:collapse}
 .pagina-oferta td{padding:8px 0;border-top:1px solid var(--linha)}
 @media(max-width:700px){.pagina-oferta{grid-template-columns:1fr}}
+.painel h2{margin-top:0;padding-top:0;border-top:0}
+#alerta{scroll-margin-top:16px}
+
+.paginacao{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:32px 0 0}
+.paginacao a.filtro{min-width:40px;padding:8px 6px;text-align:center;text-decoration:none}
+@media (min-width:901px){.lateral-menu{height:calc(100vh - 28px);box-sizing:border-box}}
+.paginacao span{align-self:center;color:var(--mudo)}

@@ -1,22 +1,16 @@
 import hashlib
 import os
-import re
-import secrets
-import sqlite3
-import time
 from servicos.historico import juntar
 from flask.sessions import SecureCookieSessionInterface
 from datetime import datetime, timedelta, timezone
-from itertools import groupby
+from itertools import groupby, zip_longest
 from servicos.traducao import traduzir
 
 from dotenv import load_dotenv
 load_dotenv()
 
-from flask import Flask, Response, abort, flash, redirect, render_template, request, url_for
-from flask_wtf.csrf import CSRFError, CSRFProtect
+from flask import Flask, Response, abort, render_template, request, url_for
 
-from servicos.emails import enviar
 from servicos.noticias import (ANIME_FEEDS, FEEDS, TEMAS_ANIME, buscar_animes, buscar_noticia,
                       buscar_noticias, tempo_relativo)
 from markupsafe import Markup
@@ -29,11 +23,8 @@ if not _chave:
     raise RuntimeError("Defina SECRET_KEY no .env (local) ou nas variáveis de ambiente (hospedagem).")
 app.secret_key = _chave
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
-CSRFProtect(app)
 
-BANCO = "/tmp/hypelist.db" if os.environ.get("VERCEL") else "hypelist.db"
 SITE_URL = os.environ.get("SITE_URL", "http://localhost:5000").rstrip("/")
-EMAIL_OK = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho",
          "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
 
@@ -44,36 +35,6 @@ GIFTCARDS = [
     {"nome": "Xbox", "valores": [50, 100, 200], "link": ""},
 ]
 
-
-def conectar():
-    con = sqlite3.connect(BANCO)
-    con.row_factory = sqlite3.Row
-    con.execute("""CREATE TABLE IF NOT EXISTS alertas_v2 (
-        email TEXT NOT NULL, jogo TEXT NOT NULL,
-        token TEXT NOT NULL, confirmado INTEGER NOT NULL DEFAULT 0,
-        avisado INTEGER NOT NULL DEFAULT 0, criado TEXT NOT NULL,
-        UNIQUE(email, jogo))""")
-    return con
-
-# limite simples de alertas por IP (em memória): 5 por hora
-_tentativas = {}
-
-
-def ip_cliente():
-    return request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[0].strip()
-
-
-def limite_excedido(ip, maximo=5, janela=3600):
-    agora = time.time()
-    if len(_tentativas) > 5000:
-        _tentativas.clear()
-    recentes = [h for h in _tentativas.get(ip, []) if agora - h < janela]
-    if len(recentes) >= maximo:
-        _tentativas[ip] = recentes
-        return True
-    recentes.append(agora)
-    _tentativas[ip] = recentes
-    return False
 
 def dias(n):
     """Filtro: 0 -> 'hoje', 1 -> 'amanhã', 5 -> 'em 5 dias'."""
@@ -102,7 +63,8 @@ def abrir(n):
 def injetar_noticias():
         return {"ticker": buscar_noticias()[:8], "fontes": FEEDS, "fontes_anime": ANIME_FEEDS,
             "giftcards_ativo": any(c["link"] for c in GIFTCARDS),
-            "site_url": SITE_URL}
+            "site_url": SITE_URL,
+            "contato": os.environ.get("CONTATO_EMAIL", "")}
 
 # ---------- cache na CDN da Vercel ----------
 # Só páginas iguais para todo mundo (sem formulário/CSRF): jogo e ofertas ficam de fora.
@@ -175,7 +137,9 @@ def plataforma(slug):
     if slug not in MENU_PLATAFORMAS:
         abort(404)
     titulo, nome = MENU_PLATAFORMAS[slug]
-    return render_template("plataforma.html", titulo=titulo,
+    chave = "Nintendo" if slug == "switch" else nome
+    noticias = [n for n in buscar_noticias() if chave in n["plataformas"].split()][:6]
+    return render_template("plataforma.html", titulo=titulo, noticias=noticias,
                            jogos=jogos_da_plataforma(PLATAFORMAS[nome]))
 
 
@@ -252,9 +216,34 @@ def calendario():
                            plataforma=plat, q=q)
 
 
+POR_PAGINA = 48
+LOJAS_OFERTAS = ["Steam", "Epic Games", "PlayStation", "Xbox", "Nintendo"]
+ORDENS = {"desc": lambda o: -o["desconto"], "menor": lambda o: o["por_brl"],
+          "maior": lambda o: -o["por_brl"]}
+
+
+def _intercalar(ofertas):
+    """Alterna as lojas, para os consoles não ficarem no fim da lista."""
+    grupos = {}
+    for o in ofertas:
+        grupos.setdefault(o["loja"], []).append(o)
+    return [o for rodada in zip_longest(*grupos.values()) for o in rodada if o]
+
+
 @app.route("/ofertas")
 def ofertas():
-    return render_template("ofertas.html", ofertas=juntar(buscar_ofertas_todas()))
+    loja = request.args.get("loja", "")
+    minimo = request.args.get("desconto", 0, type=int)
+    ordem = request.args.get("ordem", "")
+    lista = [o for o in buscar_ofertas_todas()
+             if (not loja or o["loja"] == loja) and o["desconto"] >= minimo]
+    lista = sorted(lista, key=ORDENS[ordem]) if ordem in ORDENS else _intercalar(lista)
+    paginas = max(1, -(-len(lista) // POR_PAGINA))
+    pagina = min(max(1, request.args.get("pagina", 1, type=int)), paginas)
+    inicio = (pagina - 1) * POR_PAGINA
+    return render_template("ofertas.html", ofertas=juntar(lista[inicio:inicio + POR_PAGINA]),
+                           lojas=LOJAS_OFERTAS, loja=loja, minimo=minimo, ordem=ordem,
+                           pagina=pagina, paginas=paginas)
 
 
 @app.template_global()
@@ -322,82 +311,6 @@ def agenda_jogo(id_jogo):
         abort(404)
     return _resposta_ics([j], f"jogo-{id_jogo}.ics")
 
-
-# ---------- alertas (com confirmação e cancelamento) ----------
-
-def _volta():
-    destino = request.form.get("volta", "")
-    seguro = destino.startswith("/") and not destino.startswith("//") and "\\" not in destino
-    return destino if seguro else url_for("ofertas")
-
-
-@app.route("/alerta", methods=["POST"])
-def criar_alerta():
-    if limite_excedido(ip_cliente()):
-        flash("Muitas tentativas. Tente de novo mais tarde.")
-        return redirect(_volta())
-    email = request.form.get("email", "").strip().lower()[:200]
-    nome_jogo = request.form.get("jogo", "").strip()[:120]
-    if not (EMAIL_OK.match(email) and nome_jogo and request.form.get("aceito")):
-        flash("Informe o jogo, um e-mail válido e aceite a política de privacidade.")
-        return redirect(_volta())
-
-    con = conectar()
-    with con:
-        con.execute("INSERT OR IGNORE INTO alertas_v2 (email, jogo, token, criado) VALUES (?,?,?,?)",
-                    (email, nome_jogo, secrets.token_urlsafe(24),
-                     datetime.now(timezone.utc).isoformat()))
-        linha = con.execute("SELECT token, confirmado FROM alertas_v2 WHERE email=? AND jogo=?",
-                            (email, nome_jogo)).fetchone()
-    con.close()
-
-    if linha["confirmado"]:
-        flash("Esse alerta já está ativo.")
-    else:
-        enviar(email, f"Confirme seu alerta no Hypelist: {nome_jogo}",
-               f"Para receber o aviso quando {nome_jogo} entrar em promoção, confirme aqui:\n"
-               f"{SITE_URL}{url_for('confirmar_alerta', token=linha['token'])}\n\n"
-               f"Se não foi você, ignore esta mensagem.\n"
-               f"Cancelar: {SITE_URL}{url_for('cancelar_alerta', token=linha['token'])}")
-        flash("Enviamos um e-mail para você confirmar o alerta.")
-    return redirect(_volta())
-
-
-def _alterar(token, sql, mensagem):
-    con = conectar()
-    with con:
-        afetadas = con.execute(sql, (token,)).rowcount
-    con.close()
-    flash(mensagem if afetadas else "Link inválido ou já utilizado.")
-    return redirect(url_for("ofertas"))
-
-
-@app.route("/alerta/confirmar/<token>")
-def confirmar_alerta(token):
-    return _alterar(token, "UPDATE alertas_v2 SET confirmado=1 WHERE token=?",
-                    "Alerta confirmado! Avisaremos por e-mail.")
-
-
-@app.route("/alerta/cancelar/<token>")
-def cancelar_alerta(token):
-    return _alterar(token, "DELETE FROM alertas_v2 WHERE token=?",
-                    "Alerta cancelado e e-mail removido.")
-
-
-@app.errorhandler(CSRFError)
-def csrf_erro(_):
-    flash("Sua sessão expirou. Tente de novo.")
-    return redirect(_volta())
-
-# ---------- tarefa agendada (ex.: Cron da Vercel) ----------
-
-@app.route("/cron/alertas")
-def cron_alertas():
-    segredo = os.environ.get("CRON_SECRET", "")
-    if not segredo or request.headers.get("Authorization") != f"Bearer {segredo}":
-        abort(401)
-    from servicos.alertas import verificar
-    return {"enviados": verificar(conectar, SITE_URL)}
 
 # ---------- SEO e erros ----------
 
