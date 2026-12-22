@@ -1,7 +1,7 @@
 """Ofertas de PlayStation e Xbox (já em reais, sem conversão de dólar).
 
 As lojas não têm API oficial e gratuita: os endereços podem mudar sem aviso.
-Para testar sozinho:  py consoles.py
+Para testar sozinho:  py -m servicos.consoles
 """
 import json
 import re

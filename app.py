@@ -1,14 +1,13 @@
-from ast import Import
 import os
 import re
 import secrets
 import sqlite3
 import time
-from historico import juntar
+from servicos.historico import juntar
 from flask.sessions import SecureCookieSessionInterface
 from datetime import datetime, timedelta, timezone
 from itertools import groupby
-from traducao import traduzir
+from servicos.traducao import traduzir
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -16,12 +15,12 @@ load_dotenv()
 from flask import Flask, Response, abort, flash, redirect, render_template, request, url_for
 from flask_wtf.csrf import CSRFError, CSRFProtect
 
-from emails import enviar
-from noticias import (ANIME_FEEDS, FEEDS, TEMAS_ANIME, buscar_animes, buscar_noticia,
+from servicos.emails import enviar
+from servicos.noticias import (ANIME_FEEDS, FEEDS, TEMAS_ANIME, buscar_animes, buscar_noticia,
                       buscar_noticias, tempo_relativo)
 from markupsafe import Markup
-from ofertas import brl, buscar_ofertas, buscar_ofertas_todas
-from rawg import PLATAFORMAS, calendario_completo, detalhe, home as dados_home, jogos_da_plataforma
+from servicos.ofertas import brl, buscar_ofertas, buscar_ofertas_todas
+from servicos.rawg import PLATAFORMAS, calendario_completo, detalhe, home as dados_home, jogos_da_plataforma
 
 app = Flask(__name__)
 _chave = os.environ.get("SECRET_KEY")
@@ -106,7 +105,7 @@ def injetar_noticias():
 
 # ---------- cache na CDN da Vercel ----------
 # Só páginas iguais para todo mundo (sem formulário/CSRF): jogo e ofertas ficam de fora.
-PAGINAS_CACHEAVEIS = {"inicio", "noticias", "noticia", "calendario", "anime", "plataforma", "giftcards", "privacidade", "sobre"}
+PAGINAS_CACHEAVEIS = {"inicio", "noticias", "noticia", "calendario", "animes", "plataforma", "giftcards", "privacidade", "sobre"}
 
 
 @app.after_request
@@ -383,7 +382,7 @@ def cron_alertas():
     segredo = os.environ.get("CRON_SECRET", "")
     if not segredo or request.headers.get("Authorization") != f"Bearer {segredo}":
         abort(401)
-    from alertas import verificar
+    from servicos.alertas import verificar
     return {"enviados": verificar(conectar, SITE_URL)}
 
 # ---------- SEO e erros ----------

@@ -2,11 +2,11 @@ import json
 import re
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlencode
-from historico import baixar_ofertas
+from .historico import baixar_ofertas
 from urllib.request import Request, urlopen
 
-from consoles import ofertas_playstation, ofertas_xbox
-from rawg import _get, miniatura, obter_varios, pegar
+from .consoles import ofertas_playstation, ofertas_xbox
+from .rawg import _get, miniatura, obter_varios, pegar
 
 LOJAS = {"1": "Steam", "25": "Epic Games"}
 

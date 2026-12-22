@@ -21,7 +21,7 @@ jobs:
             git fetch origin precos
             git show FETCH_HEAD:historico.json > historico.json
           fi
-      - run: python historico.py
+      - run: python -m servicos.historico
       - name: Publicar no branch precos
         run: |
           mkdir out && cp historico.json ofertas.json out/
@@ -30,4 +30,4 @@ jobs:
           git config user.name bot
           git config user.email bot@users.noreply.github.com
           git add . && git commit -qm precos
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" precosSe eu 
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" precos

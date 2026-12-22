@@ -9,7 +9,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
-ARQUIVO_CHAVE = Path(__file__).with_name("chave_rawg.txt")
+ARQUIVO_CHAVE = Path(__file__).resolve().parent.parent / "chave_rawg.txt"
 PLATAFORMAS = {"PC": 1, "PlayStation": 2, "Xbox": 3, "Nintendo Switch": 7}
 
 TIMEOUT = 5
