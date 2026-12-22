@@ -14,7 +14,7 @@ from flask import Flask, Response, abort, render_template, request, url_for
 from servicos.noticias import (ANIME_FEEDS, FEEDS, TEMAS_ANIME, buscar_animes, buscar_noticia,
                       buscar_noticias, tempo_relativo)
 from markupsafe import Markup
-from servicos.ofertas import brl, buscar_ofertas, buscar_ofertas_todas
+from servicos.ofertas import brl, buscar_ofertas_todas
 from servicos.rawg import PLATAFORMAS, calendario_completo, detalhe, home as dados_home, jogos_da_plataforma
 
 app = Flask(__name__)
@@ -107,11 +107,11 @@ def inicio():
     mais_noticias = [n for n in todas if n["link"] not in usadas][:6]
 
     # ofertas: grátis, melhor oferta e as seguintes (sem repetir)
-    lista_ofertas = buscar_ofertas()
+    lista_ofertas = buscar_ofertas_todas()
     gratis = next((o for o in lista_ofertas if o.get("gratis")), None)
     pagas = [o for o in lista_ofertas if not o.get("gratis")]
     melhor = pagas[0] if pagas else None
-    ofertas_destaque = pagas[1:5]
+    ofertas_destaque = _intercalar(pagas[1:])[:4]   # alterna as lojas
 
     # lançamentos: o mais próximo vai para a faixa "Hoje"; a lista de 30 dias não o repete
     futuros = sorted({j["id"]: j for j in geral + mes if j["faltam"] >= 0}.values(),
@@ -322,7 +322,7 @@ def robots():
 
 @app.route("/sitemap.xml")
 def sitemap():
-    rotas = ["inicio", "noticias", "animes", "calendario", "ofertas", "giftcards", "sobre", "privacidade"]
+    rotas = ["inicio", "noticias", "animes", "calendario", "ofertas", "sobre", "privacidade"]
     urls = [SITE_URL + url_for(r) for r in rotas]
     urls += [SITE_URL + url_for("plataforma", slug=s) for s in MENU_PLATAFORMAS]
     urls += [SITE_URL + url_for("noticia", id_noticia=n["id"]) for n in buscar_noticias() if n.get("id")]

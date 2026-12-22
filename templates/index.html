@@ -51,7 +51,7 @@
   <a class="painel hoje-card" href="{{ url_for('oferta', codigo=id_oferta(melhor)) }}">
     {% if melhor.imagem %}<img src="{{ melhor.imagem }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
     <div>
-      <span class="tag">Melhor oferta</span>
+      <span class="tag">Oferta em destaque</span>
       <h3>{{ melhor.nome }}</h3>
       <p class="contagem">-{{ melhor.desconto }}%</p>
       <p class="meta"><s>{{ melhor.de_brl|brl }}</s> <strong>{{ melhor.por_brl|brl }}</strong> · {{ melhor.loja }}</p>
@@ -100,30 +100,6 @@
 <a class="botao" href="{{ url_for('calendario') }}">Ver calendário completo</a>
 {% endif %}
 
-{# 5. Carrossel por plataforma (igual ao anterior) #}
-<h2>Próximos lançamentos por plataforma</h2>
-<div class="abas">
-  {% for nome in plataformas %}
-  <button type="button" class="aba {% if loop.first %}ativa{% endif %}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ nome }}</button>
-  {% endfor %}
-</div>
-{% for nome, lista in plataformas.items() %}
-<div class="vitrine" tabindex="0" aria-label="Próximos lançamentos para {{ nome }}" {% if not loop.first %}hidden{% endif %}>
-  <button type="button" class="seta esq" aria-label="Anterior">‹</button>
-  <div class="palco">
-    {% for j in lista %}
-    <a class="cartao painel" href="{{ url_for('jogo', id_jogo=j.id) }}" style="--d:{{ loop.index0 }}">
-      {% if j.imagem %}<img class="capa" src="{{ j.imagem }}" alt="Capa de {{ j.nome }}" loading="lazy">{% endif %}
-      <h3>{{ j.nome }}</h3>
-      <time datetime="{{ j.data.isoformat() }}">{{ j.data.strftime('%d/%m/%Y') }}</time>
-      <p class="meta">Sai {{ j.faltam|dias }}</p>
-    </a>
-    {% else %}<p class="vazio">Não foi possível carregar os jogos agora.</p>{% endfor %}
-  </div>
-  <button type="button" class="seta dir" aria-label="Próximo">›</button>
-</div>
-{% endfor %}
-
 {# 6. Mais notícias #}
 {% if mais_noticias %}
 <h2>Mais notícias</h2>
@@ -131,95 +107,4 @@
 <a class="botao" href="{{ url_for('noticias') }}">Ver todas as notícias</a>
 {% endif %}
 
-<script>
-(function () {
-  const abas = [...document.querySelectorAll(".abas .aba")];
-  const vitrines = [...document.querySelectorAll(".vitrine")];
-  const INTERVALO = 3500;   // tempo entre um cartão e o próximo (ms)
-  const reduzido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const controles = [];
-
-  vitrines.forEach(v => {
-    const cartoes = [...v.querySelectorAll(".cartao")];
-    const n = cartoes.length;
-    const esq = v.querySelector(".esq"), dir = v.querySelector(".dir");
-    if (!n) { esq.hidden = dir.hidden = true; controles.push({ iniciar() {} }); return; }
-
-    const alcance = n >= 6 ? 2 : 1;      // quantos cartões aparecem de cada lado
-    const anterior = cartoes.map(() => 0);
-    let atual = 0, x0 = null, timer = null, pausado = false;
-
-    // distância "em círculo": o último cartão fica à esquerda do primeiro
-    function distancia(i) {
-      let d = (((i - atual) % n) + n) % n;
-      if (d > n / 2) d -= n;
-      return d;
-    }
-
-    function desenhar() {
-      cartoes.forEach((c, i) => {
-        const d = distancia(i);
-        const salto = Math.abs(d - anterior[i]) > 1;   // deu a volta no círculo
-        anterior[i] = d;
-        if (salto) c.style.transition = "none";        // some de um lado e reaparece do outro sem "voar"
-        c.style.setProperty("--d", d);
-        const fora = Math.abs(d) > alcance;
-        c.classList.toggle("centro", d === 0);
-        c.classList.toggle("oculto", fora);
-        c.tabIndex = fora ? -1 : 0;
-        if (salto) { void c.offsetWidth; c.style.transition = ""; }
-      });
-    }
-
-    function ir(passo) {
-      atual = (((atual + passo) % n) + n) % n;
-      desenhar();
-      iniciar();                                       // reinicia a contagem do automático
-    }
-
-    function iniciar() {
-      clearInterval(timer);
-      if (reduzido || n < 2) return;
-      timer = setInterval(() => {
-        if (!v.hidden && !pausado && !document.hidden) { atual = (atual + 1) % n; desenhar(); }
-      }, INTERVALO);
-    }
-
-    esq.onclick = () => ir(-1);
-    dir.onclick = () => ir(1);
-    cartoes.forEach((c, i) => c.addEventListener("click", e => {
-      if (i !== atual) { e.preventDefault(); atual = i; desenhar(); iniciar(); }
-    }));
-    v.addEventListener("keydown", e => {
-      if (e.key === "ArrowLeft") ir(-1);
-      if (e.key === "ArrowRight") ir(1);
-    });
-    // pausa enquanto o mouse ou o teclado estão na vitrine
-    v.addEventListener("mouseenter", () => pausado = true);
-    v.addEventListener("mouseleave", () => pausado = false);
-    v.addEventListener("focusin", () => pausado = true);
-    v.addEventListener("focusout", () => pausado = false);
-    v.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
-    v.addEventListener("touchend", e => {
-      if (x0 === null) return;
-      const dx = e.changedTouches[0].clientX - x0;
-      if (Math.abs(dx) > 40) ir(dx < 0 ? 1 : -1);
-      x0 = null;
-    });
-
-    desenhar();
-    iniciar();
-    controles.push({ iniciar });
-  });
-
-  abas.forEach((aba, i) => aba.onclick = () => {
-    abas.forEach(a => {
-      a.classList.toggle("ativa", a === aba);
-      a.setAttribute("aria-pressed", a === aba);
-    });
-    vitrines.forEach((v, j) => v.hidden = j !== i);
-    controles[i].iniciar();
-  });
-})();
-</script>
 {% endblock %}

@@ -8,7 +8,6 @@
 </div>
 <div class="filtros">
   <button type="button" class="filtro ativo" data-tipo="" data-valor="">Tudo</button>
-  {% for f in fontes %}<button type="button" class="filtro" data-tipo="fonte" data-valor="{{ f.fonte }}">{{ f.fonte }}</button>{% endfor %}
   <button type="button" class="filtro" data-tipo="categoria" data-valor="Jogos">Jogos</button>
   <button type="button" class="filtro" data-tipo="categoria" data-valor="Hardware">Hardware</button>
   {% for p in ['PlayStation', 'Xbox', 'Nintendo', 'PC'] %}<button type="button" class="filtro" data-tipo="plataformas" data-valor="{{ p }}">{{ p }}</button>{% endfor %}
