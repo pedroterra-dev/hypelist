@@ -38,11 +38,11 @@ PROVEDOR = os.getenv("PROVEDOR", "gemini").lower()  # "gemini" (gratuito) ou "an
 MODELO = os.getenv("MODELO", "claude-haiku-5-5")  # usado se PROVEDOR=anthropic
 GEMINI_MODELO = os.getenv("GEMINI_MODELO", "gemini-4-hydrogen")  # confira o nome atual no Google AI Studio
 GEMINI_CHAVE = os.getenv("GEMINI_API_KEY", "")
-PAUSA_ENTRE_LOTES = float(os.getenv("PAUSA_ENTRE_LOTES", "5"))  # respeita o limite do plano gratuito
+PAUSA_ENTRE_LOTES = float(os.getenv("PAUSA_ENTRE_LOTES", "20"))  # respeita o limite do plano gratuito
 INTERVALO_MIN = int(os.getenv("INTERVALO_MIN", "30"))  # de quanto em quanto tempo atualiza
 POR_FEED = int(os.getenv("POR_FEED", "8"))  # itens lidos de cada feed
-MAX_NOVAS_POR_CICLO = int(os.getenv("MAX_NOVAS_POR_CICLO", "36"))  # limita custo
-TAMANHO_LOTE = 6  # notícias reescritas por chamada
+MAX_NOVAS_POR_CICLO = int(os.getenv("MAX_NOVAS_POR_CICLO", "20"))  # limita custo
+TAMANHO_LOTE = 10  # notícias reescritas por chamada
 MAX_NO_CACHE = 400
 ORIGENS_PERMITIDAS = os.getenv("ORIGENS_PERMITIDAS", "*").split(",")
 CACHE_ARQUIVO = Path(__file__).with_name("noticias_cache.json")
@@ -206,15 +206,23 @@ async def reescrever_lote(lote: list[dict]) -> dict[str, dict]:
         {"id": n["id"], "titulo": n["titulo_original"], "resumo": n["resumo_original"]}
         for n in lote
     ]
-    try:
-        if PROVEDOR == "anthropic":
-            bruto = await chamar_anthropic(material)
-        else:
-            bruto = await chamar_gemini(material)
-        return extrair_json(bruto)
-    except Exception as e:
-        print(f"[{PROVEDOR}] falha ao reescrever lote: {e}")
-        return {}
+    for espera in (30, 90, None):  # tenta até 3 vezes
+        try:
+            if PROVEDOR == "anthropic":
+                bruto = await chamar_anthropic(material)
+            else:
+                bruto = await chamar_gemini(material)
+            return extrair_json(bruto)
+        except Exception as e:
+            codigo = getattr(getattr(e, "response", None), "status_code", None)
+            print(f"[{PROVEDOR}] falha ao reescrever lote: {e}")
+            if codigo == 429:
+                # mostra qual limite estourou (por minuto ou por dia)
+                print(e.response.text[:600])
+            if codigo not in (429, 503) or espera is None:
+                return {}
+            await asyncio.sleep(espera)
+    return {}
 
 
 async def atualizar():
@@ -228,7 +236,13 @@ async def atualizar():
 
         novas = [n for lista in listas for n in lista if n["id"] not in cache]
         novas.sort(key=lambda n: n["publicado_em"], reverse=True)
-        novas = novas[:MAX_NOVAS_POR_CICLO]
+        # metade das vagas é dos animes, para os games não ocuparem tudo
+        animes = [n for n in novas if n["categoria"] == "anime"]
+        games = [n for n in novas if n["categoria"] != "anime"]
+        metade = MAX_NOVAS_POR_CICLO // 2
+        cota = max(metade, MAX_NOVAS_POR_CICLO - len(games))
+        animes = animes[:cota]
+        novas = animes + games[:MAX_NOVAS_POR_CICLO - len(animes)]
 
         for i in range(0, len(novas), TAMANHO_LOTE):
             lote = novas[i : i + TAMANHO_LOTE]
