@@ -1,7 +1,7 @@
 name: noticias
 on:
   schedule:
-    - cron: "7,37 * * * *"
+    - cron: "17 */4 * * *"
   workflow_dispatch:
 permissions:
   contents: write
