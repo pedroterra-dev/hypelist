@@ -30,7 +30,7 @@ def atualizar(historico, ofertas, lojas_ok, dia):
 
 
 def _baixar(arquivo="historico.json"):
-    url = f"https://api.github.com/repos/xXGodPedroXx/hypelist/contents/{arquivo}?ref=precos"
+    url = f"https://api.github.com/repos/pedroterra-dev/hypelist/contents/{arquivo}?ref=precos"
     pedido = Request(url, headers={
         "User-Agent": "Hypelist",
         "Accept": "application/vnd.github.raw+json",

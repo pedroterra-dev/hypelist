@@ -17,16 +17,17 @@ import html
 import json
 import os
 import re
+import calendar
+import secrets
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from time import mktime
 
 import feedparser
 import httpx
 from anthropic import AsyncAnthropic
 from dotenv import load_dotenv
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 load_dotenv()
@@ -56,7 +57,7 @@ FEEDS = [
     # Hardware
     {"fonte": "Tom's Hardware", "url": "https://www.tomshardware.com/feeds/all", "categoria": "hardware"},
     {"fonte": "TechPowerUp", "url": "https://www.techpowerup.com/rss/news", "categoria": "hardware"},
-    {"fonte": "VideoCardz", "url": "https://videocardz.com/feed", "categoria": "hardware"},
+
     # Animes
     {"fonte": "Anime News Network", "url": "https://www.animenewsnetwork.com/news/rss.xml?ann-edition=us", "categoria": "anime"},
     {"fonte": "MyAnimeList", "url": "https://myanimelist.net/rss/news.xml", "categoria": "anime"},
@@ -105,7 +106,7 @@ def gerar_id(link: str) -> str:
 def data_iso(entrada) -> str:
     t = entrada.get("published_parsed") or entrada.get("updated_parsed")
     if t:
-        return datetime.fromtimestamp(mktime(t), tz=timezone.utc).isoformat()
+        return datetime.fromtimestamp(calendar.timegm(t), tz=timezone.utc).isoformat()
     return datetime.now(timezone.utc).isoformat()
 
 
@@ -300,7 +301,7 @@ app.add_middleware(
 
 @app.get("/noticias")
 def listar_noticias(
-    categoria: str = Query("todas", pattern="^(todas|games|hardware)$"),
+    categoria: str = Query("todas", pattern="^(todas|games|hardware|anime)$"),
     limite: int = Query(12, ge=1, le=50),
     pagina: int = Query(1, ge=1),
 ):
@@ -317,8 +318,10 @@ def listar_noticias(
 
 
 @app.post("/atualizar")
-async def forcar_atualizacao():
-    """Dispara uma atualização manual (útil para testar)."""
+async def forcar_atualizacao(authorization: str = Header("")):
+    token = os.getenv("ATUALIZAR_TOKEN", "")
+    if not token or not secrets.compare_digest(authorization.encode(), f"Bearer {token}".encode()):
+        raise HTTPException(status_code=401, detail="Não autorizado")
     asyncio.create_task(atualizar())
     return {"status": "atualizando"}
 

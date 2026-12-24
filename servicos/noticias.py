@@ -252,7 +252,7 @@ def _bloqueada(noticia, feed):
 
 def _baixar_api(feed):
     """Lê as notícias já reescritas da API do Hypelist."""
-    url = "https://api.github.com/repos/xXGodPedroXx/hypelist/contents/noticias_cache.json?ref=dados"
+    url = "https://api.github.com/repos/pedroterra-dev/hypelist/contents/noticias_cache.json?ref=dados"
     pedido = Request(url, headers={
         "User-Agent": "Hypelist/1.0",
         "Accept": "application/vnd.github.raw+json",
