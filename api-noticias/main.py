@@ -185,7 +185,7 @@ async def chamar_gemini(material: list[dict]) -> str:
         ],
         "generationConfig": {"responseMimeType": "application/json"},
     }
-    async with httpx.AsyncClient(timeout=90) as http:
+    async with httpx.AsyncClient(timeout=180) as http:
         r = await http.post(url, json=corpo, headers={"x-goog-api-key": GEMINI_CHAVE})
         r.raise_for_status()
         partes = r.json()["candidates"][0]["content"]["parts"]
@@ -220,7 +220,8 @@ async def reescrever_lote(lote: list[dict]) -> dict[str, dict]:
             if codigo == 429:
                 # mostra qual limite estourou (por minuto ou por dia)
                 print(e.response.text[:600])
-            if codigo not in (429, 503) or espera is None:
+            timeout = "Timeout" in type(e).__name__
+            if (codigo not in (429, 503) and not timeout) or espera is None:
                 return {}
             await asyncio.sleep(espera)
     return {}
