@@ -37,7 +37,7 @@ load_dotenv()
 # ----------------------------------------------------------------------------
 PROVEDOR = os.getenv("PROVEDOR", "gemini").lower()  # "gemini" (gratuito) ou "anthropic"
 MODELO = os.getenv("MODELO", "claude-haiku-5-5")  # usado se PROVEDOR=anthropic
-GEMINI_MODELO = os.getenv("GEMINI_MODELO", "gemini-4-hydrogen")  # confira o nome atual no Google AI Studio
+GEMINI_MODELO = os.getenv("GEMINI_MODELO", "gemini-3.5-flash-lite")  # confira o nome atual no Google AI Studio
 GEMINI_CHAVE = os.getenv("GEMINI_API_KEY", "")
 PAUSA_ENTRE_LOTES = float(os.getenv("PAUSA_ENTRE_LOTES", "20"))  # respeita o limite do plano gratuito
 INTERVALO_MIN = int(os.getenv("INTERVALO_MIN", "30"))  # de quanto em quanto tempo atualiza
