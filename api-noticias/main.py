@@ -216,7 +216,7 @@ async def reescrever_lote(lote: list[dict]) -> dict[str, dict]:
             return extrair_json(bruto)
         except Exception as e:
             codigo = getattr(getattr(e, "response", None), "status_code", None)
-            print(f"[{PROVEDOR}] falha ao reescrever lote: {e}")
+            print(f"[{PROVEDOR}] falha ao reescrever lote: {type(e).__name__}: {e!r}")
             if codigo == 429:
                 # mostra qual limite estourou (por minuto ou por dia)
                 print(e.response.text[:600])
