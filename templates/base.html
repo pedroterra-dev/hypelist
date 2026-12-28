@@ -32,6 +32,13 @@
       if(img.parentElement.tagName==="PICTURE")img.parentElement.querySelectorAll("source").forEach(function(s){s.remove()});
       if(o){delete img.dataset.original;img.src=o}else img.remove();
     }
+    // pôster em pé: mostra inteiro, com a própria imagem desfocada preenchendo os lados
+    function ajustar(img){
+      var emPe=img.naturalWidth<img.naturalHeight*1.2,caixa=img.closest(".foto,.artigo-fig");
+      if(!caixa)return;
+      caixa.classList.toggle("em-pe",emPe);
+      if(emPe)caixa.style.setProperty("--capa",'url("'+img.currentSrc.replace(/["\\]/g,"")+'")');
+    }
   </script>
   {% block dados_estruturados %}{% endblock %}
 </head>

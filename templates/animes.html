@@ -38,12 +38,12 @@
     cards.forEach(c => { c.hidden = true; c.classList.remove("manchete", "lado"); });
     lista.slice(0, limite).forEach(c => c.hidden = false);
 
-    // a mais nova com imagem vira manchete; as 3 seguintes ficam ao lado
+    // a mais nova com imagem vira manchete; as 4 seguintes ficam ao lado
     const manchete = lista.find(c => c.querySelector("img")) || lista[0];
     if (manchete) {
       manchete.hidden = false;
       manchete.classList.add("manchete");
-      const lados = lista.filter(c => c !== manchete).slice(0, 3);
+      const lados = lista.filter(c => c !== manchete).slice(0, 4);
       lados.forEach(c => c.classList.add("lado"));
       manchete.style.setProperty("--linhas", Math.max(1, lados.length));
     }

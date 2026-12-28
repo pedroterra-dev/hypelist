@@ -135,11 +135,22 @@ def _og_imagem(link):
     return achada
 
 
+IMAGENS_POR_VISITA = 16   # o que faltar entra nas visitas seguintes, sem deixar a página lenta
+
+
 def _completar_imagens(noticias):
-    faltando = [n for n in noticias[:8] if not n["imagem"]]
+    faltando = []
+    for n in noticias:
+        if n["imagem"]:
+            continue
+        if n["link"] in OG_CACHE:                    # já buscada antes: não gasta uma vaga
+            n["imagem"] = OG_CACHE[n["link"]]
+        elif time.time() - OG_FALHAS.get(n["link"], 0) >= OG_ESPERA:
+            faltando.append(n)
+    faltando = faltando[:IMAGENS_POR_VISITA]
     if not faltando:
         return
-    with ThreadPoolExecutor(max_workers=8) as pool:
+    with ThreadPoolExecutor(max_workers=IMAGENS_POR_VISITA) as pool:
         for n, imagem in zip(faltando, pool.map(lambda x: _og_imagem(x["link"]), faltando)):
             n["imagem"] = imagem
 
@@ -390,7 +401,10 @@ def buscar_animes():
 
 def buscar_noticia(id_noticia):
     """Uma notícia da API pelo id (página própria /noticia/<id>)."""
-    return next((n for n in _reunir([API_FEED]) if n.get("id") == id_noticia), None)
+    n = next((n for n in _reunir([API_FEED]) if n.get("id") == id_noticia), None)
+    if n:
+        _completar_imagens([n])
+    return n
 
 
 def noticias_do_jogo(nome, quantas=3):

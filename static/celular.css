@@ -227,3 +227,7 @@ main > .voltar{margin-top:0}
 .trilho-cel li > div{align-self:stretch;order:1;flex:1;padding:0 10px}
 .trilho-cel time{order:2;align-self:stretch;padding:8px 10px 0;font-size:.9rem}
 .trilho-cel strong{order:3;padding:0 10px;font-size:.85rem}
+
+/* pôster em pé: sem desfoque no celular; nas linhas, a foto pequena continua preenchida */
+.em-pe::before{display:none}
+.noticia:not(.manchete) .em-pe img{object-fit:cover}

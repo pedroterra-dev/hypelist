@@ -448,3 +448,14 @@ main > .voltar:hover{color:var(--texto)}
 .trailer svg{position:absolute;inset:0;width:72px;height:72px;margin:auto}
 .trailer circle{fill:var(--laranja)}
 .trailer path{fill:#110d0c}
+
+/* ===== imagens das notícias sem corte ===== */
+.meta + .busca{margin-top:14px}
+.noticia .foto{overflow:hidden}
+.noticia .foto img,.principal .fundo,.lateral img,.artigo-img{object-position:50% 25%}   /* preserva os rostos */
+.manchete .foto{flex:none;min-height:0;aspect-ratio:16/9}
+.em-pe::before{content:"";position:absolute;inset:-30px;background:var(--capa) center/cover;filter:blur(22px) brightness(.45)}
+.noticia:not(.lado) .em-pe img,.artigo-fig.em-pe .artigo-img{object-fit:contain}
+.artigo-fig.em-pe{position:relative;overflow:hidden}
+.artigo-fig.em-pe .artigo-img{position:relative;background:none}
+.artigo-fig.em-pe figcaption{position:relative;margin:0;padding:8px;background:var(--fundo)}

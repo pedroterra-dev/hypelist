@@ -11,7 +11,7 @@
   {% if n.resumo %}<p class="resumo-artigo">{{ n.resumo }}</p>{% endif %}
   <p class="meta">Fonte: <a class="fonte-topo" href="{{ n.link }}" target="_blank" rel="noopener noreferrer nofollow">{{ n.fonte }}</a> · {{ n.data|tempo }}</p>
   {% if n.imagem %}<figure class="artigo-fig">
-    <picture><source media="(max-width:900px)" srcset="{{ n.imagem|leve(650) }}"><img class="artigo-img" src="{{ n.imagem|leve(1200) }}" data-original="{{ n.imagem }}" alt="" referrerpolicy="no-referrer" onerror="const f=this.closest('figure'),u=!this.dataset.original;reserva(this);if(u)f.remove()"></picture>
+    <picture><source media="(max-width:900px)" srcset="{{ n.imagem|leve(650) }}"><img class="artigo-img" src="{{ n.imagem|leve(1200) }}" data-original="{{ n.imagem }}" alt="" referrerpolicy="no-referrer" onload="ajustar(this)" onerror="const f=this.closest('figure'),u=!this.dataset.original;reserva(this);if(u)f.remove()"></picture>
     {% if n.credito_imagem and n.credito_imagem.texto %}<figcaption>{% if n.credito_imagem.link %}<a href="{{ n.credito_imagem.link }}" target="_blank" rel="noopener noreferrer">{{ n.credito_imagem.texto }}</a>{% else %}{{ n.credito_imagem.texto }}{% endif %}</figcaption>{% endif %}
   </figure>{% endif %}
   <div class="texto-artigo">

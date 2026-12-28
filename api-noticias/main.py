@@ -47,6 +47,8 @@ MAX_NOVAS_POR_CICLO = int(os.getenv("MAX_NOVAS_POR_CICLO", "20"))  # limita cust
 TAMANHO_LOTE = 5  # notícias por chamada (poucas, para a IA desenvolver cada uma)
 MAX_MATERIAL = 7000  # caracteres do feed enviados à IA, por notícia
 VERSAO = 3  # aumente quando mudar as regras: refaz as notícias que ainda estão nos feeds
+MAX_IMAGENS = 40  # imagens que faltam, buscadas por execução
+TENTATIVAS_IMAGEM = 3
 MATERIAL_RICO = 700  # a partir daqui vale refazer uma notícia antiga que saiu curta
 MAX_NO_CACHE = 400
 ORIGENS_PERMITIDAS = os.getenv("ORIGENS_PERMITIDAS", "*").split(",")
@@ -485,10 +487,48 @@ async def atualizar():
             print(f"  {len(r['texto'].split()):>4} palavras (material: {len(n['material'].split())})  "
                   f"{n['fonte']}: {r['titulo'][:70]}")
 
+        async with httpx.AsyncClient(timeout=10, follow_redirects=True, headers=headers) as http:
+            await completar_imagens(http)
         salvar_cache()
         ultima_atualizacao = datetime.now(timezone.utc).isoformat()
         print(f"[ok] {publicadas} de {len(fila)} publicadas ({len(novas)} novas, {len(fila) - len(novas)} refeitas), "
               f"{len(revisar)} revisadas, {humanizadas} humanizadas, {barradas} barradas, {ignoradas} ignoradas; {len(cache)} no cache")
+
+
+META_RX = re.compile(r"<meta\s[^>]*>", re.I)
+ATTR_RX = re.compile(r"""([a-zA-Z:_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
+
+
+def imagem_da_pagina(pagina: str) -> str:
+    """Imagem de compartilhamento (og:image) que o site publica na própria matéria."""
+    for tag in META_RX.findall(pagina[:300_000]):
+        attrs = {m[1].lower(): html.unescape(m[2] or m[3] or "") for m in ATTR_RX.finditer(tag)}
+        if (attrs.get("property") or attrs.get("name") or "").lower() in ("og:image", "twitter:image"):
+            if attrs.get("content", "").startswith(("http://", "https://")):
+                return attrs["content"]
+    return ""
+
+
+async def completar_imagens(http: httpx.AsyncClient):
+    """Guarda de vez a imagem das notícias que vieram sem ela no feed. Se o site recusar, desiste."""
+    faltando = [n for n in cache.values() if n.get("titulo") and not n.get("imagem")
+                and n.get("tentativas_imagem", 0) < TENTATIVAS_IMAGEM]
+    faltando.sort(key=lambda n: n["publicado_em"], reverse=True)
+    faltando = faltando[:MAX_IMAGENS]
+
+    async def buscar(n):
+        n["tentativas_imagem"] = n.get("tentativas_imagem", 0) + 1
+        try:
+            r = await http.get(n["link"])
+            r.raise_for_status()
+            n["imagem"] = imagem_da_pagina(r.text) or None
+        except Exception:
+            pass
+
+    for i in range(0, len(faltando), 5):
+        await asyncio.gather(*(buscar(n) for n in faltando[i : i + 5]))
+    if faltando:
+        print(f"[imagens] {sum(bool(n.get('imagem')) for n in faltando)} de {len(faltando)} encontradas")
 
 
 async def loop_atualizacao():

@@ -12,7 +12,8 @@ from urllib.request import Request, urlopen
 
 LOJA = "https://store.steampowered.com"
 TIMEOUT = 6
-MAX_DESCRICAO = 3500
+MAX_DESCRICAO = 1800
+MAX_PARAGRAFOS = 7
 MAX_FOTOS = 8
 
 # parágrafos de propaganda que não descrevem o jogo
@@ -60,7 +61,7 @@ def _descricao(dados):
     for p in _paragrafos(dados.get("about_the_game")):
         if _norm(p) in _norm(" ".join(partes)):
             continue
-        if tamanho + len(p) > MAX_DESCRICAO:
+        if tamanho + len(p) > MAX_DESCRICAO or len(partes) >= MAX_PARAGRAFOS:
             break
         partes.append(p)
         tamanho += len(p)

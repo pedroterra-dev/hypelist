@@ -90,6 +90,9 @@ def imagem_leve(url, largura):
     if "futurecdn.net/" in url:            # PC Gamer, GamesRadar e Tom's Hardware mandam em 1920px
         return re.sub(r"-(\d{3,4})-(\d{2})\.(\w+)$",
                       lambda m: f"-{min(largura, int(m[1]))}-{m[2]}.{m[3]}", url)
+    if "animenewsnetwork.com/thumbnails/crop" in url and "/cms/" in url:
+        # a versão de compartilhamento já vem cortada; esta é a imagem inteira
+        return re.sub(r"/thumbnails/crop[^/]+/", "/thumbnails/max1000x1500/", url, count=1)
     if "steamstatic.com/" in url and largura <= 650:       # imagens da galeria
         return url.replace(".1920x1080.", ".600x338.")
     if "media.rawg.io/media/" in url:
