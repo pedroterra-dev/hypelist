@@ -1,5 +1,6 @@
 import hashlib
 import os
+import re
 from servicos.historico import juntar
 from flask.sessions import SecureCookieSessionInterface
 from datetime import datetime, timedelta, timezone
@@ -58,6 +59,27 @@ def abrir(n):
     if n.get("id"):
         return Markup('href="%s"') % url_for("noticia", id_noticia=n["id"])
     return Markup('href="%s" target="_blank" rel="noopener noreferrer"') % n["link"]
+
+
+@app.template_filter("leve")
+def imagem_leve(url, largura):
+    """Pede uma versão menor da imagem aos servidores que oferecem isso (os outros ficam iguais)."""
+    url = url or ""
+    if "futurecdn.net/" in url:            # PC Gamer, GamesRadar e Tom's Hardware mandam em 1920px
+        return re.sub(r"-(\d{3,4})-(\d{2})\.(\w+)$",
+                      lambda m: f"-{min(largura, int(m[1]))}-{m[2]}.{m[3]}", url)
+    if "media.rawg.io/media/" in url:
+        largura = 640 if largura <= 650 else 1280          # tamanhos que a RAWG aceita
+        return re.sub(r"/media/(games|screenshots)/", rf"/media/resize/{largura}/-/\1/", url, count=1)
+    return url
+
+
+@app.template_global()
+def estatico(nome):
+    """Arquivo de static/ com um código no endereço que muda junto com o conteúdo (evita cache velho)."""
+    with open(os.path.join(app.static_folder, nome), "rb") as arquivo:
+        return url_for("static", filename=nome, v=hashlib.md5(arquivo.read()).hexdigest()[:8])
+
 
 @app.context_processor
 def injetar_noticias():

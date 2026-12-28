@@ -7,7 +7,7 @@
 {% if noticias %}{{ b.noticias(noticias) }}
 {% else %}<p class="vazio">Nenhuma notícia de {{ titulo }} no momento.</p>{% endif %}
 <h2>Próximos lançamentos</h2>
-<div class="grade">
+<div class="grade grade-jogos">
   {% for j in jogos %}
   <article class="painel">
     <a href="{{ url_for('jogo', id_jogo=j.id) }}">

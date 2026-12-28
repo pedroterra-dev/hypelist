@@ -1,0 +1,179 @@
+/* ===== Hypelist no celular e no tablet =====
+   Só é aplicado em telas de até 900px (ver o <link> em templates/base.html).
+   Nada daqui muda o site no computador, que usa apenas o style.css. */
+
+:root{--recuo:16px;--barra:60px;--base:env(safe-area-inset-bottom,0px)}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:64px}
+body{padding:0 0 calc(var(--barra) + var(--base));font-size:16px;-webkit-tap-highlight-color:transparent}
+a,button,summary,select{touch-action:manipulation}
+input,select{font-size:16px}               /* menor que isso, o iPhone dá zoom ao tocar */
+.moldura{border:0}
+.pagina,.pagina.recolhido{display:block}
+main{padding-bottom:24px}
+
+/* ---- topo ---- */
+header{position:sticky;top:0;z-index:20;padding:0 var(--recuo);height:52px;background:var(--fundo)}
+.logo{font-size:1.25rem;line-height:52px}
+
+/* ---- menu de baixo ---- */
+.barra-cel{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);gap:0;
+  height:calc(var(--barra) + var(--base));padding-bottom:var(--base);background:var(--painel);border-top:1px solid var(--linha)}
+.barra-cel a,.barra-cel button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;
+  background:none;border:0;color:#b9afa7;font:600 .69rem/1 Archivo,sans-serif;letter-spacing:0;text-transform:none;cursor:pointer}
+.barra-cel svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.barra-cel .ativo,.menu-aberto + .barra-cel #abrir-mais{color:var(--laranja)}
+.barra-cel :focus-visible{outline-offset:-3px}
+
+/* ---- painel "Mais" (é o menu lateral do computador) ---- */
+.lateral-menu{display:none}
+.menu-aberto .lateral-menu{display:block;position:fixed;top:auto;left:0;right:0;bottom:calc(var(--barra) + var(--base));z-index:39;
+  max-height:70vh;padding:4px 12px 16px;overflow:auto;border-width:1px 0 0;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
+.lateral-menu .menu-nav{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.menu-titulo,.recolhido .menu-titulo{display:block;grid-column:1/-1;height:auto;margin:14px 10px 4px;font-size:.7rem;background:none}
+.lateral-menu a.item,.recolhido .lateral-menu a.item{min-height:46px;padding:10px 12px;justify-content:flex-start}
+.lateral-menu a.item.ativo{box-shadow:inset 3px 0 0 var(--cor)}
+
+/* ---- textos ---- */
+h1{font-size:1.75rem;margin:20px 0 14px}
+h2{margin:32px 0 14px;padding-top:14px;font-size:.8rem;letter-spacing:.12em}
+.botao{padding:13px 20px;margin-top:14px;text-align:center}
+main > .botao{display:block}
+footer{padding:20px var(--recuo);font-size:.75rem;line-height:1.7}
+footer a{text-decoration:underline}
+
+/* ---- faixa "Agora": arrasta com o dedo, sem animação (poupa bateria) ---- */
+.ticker{gap:12px;padding:8px var(--recuo)}
+.faixa{overflow-x:auto;scrollbar-width:none;-webkit-mask-image:none;mask-image:none}
+.faixa::-webkit-scrollbar{display:none}
+.trilho-ticker{animation:none}
+.trilho-ticker a{padding:6px 0;letter-spacing:.04em}
+.trilho-ticker a::after{padding:0 14px}
+.trilho-ticker a[aria-hidden]{display:none}
+
+/* ---- filtros em uma fila que rola para o lado ---- */
+.filtros{flex-wrap:nowrap;gap:8px;margin:0 calc(var(--recuo) * -1) 16px;padding:0 var(--recuo);overflow-x:auto;scrollbar-width:none}
+.filtros::-webkit-scrollbar{display:none}
+.filtros .filtro{flex:none;padding:14px 14px;font-size:.75rem;letter-spacing:.05em;white-space:nowrap}
+.filtro:focus-visible{outline-offset:-3px}
+.busca{flex-wrap:nowrap;gap:8px;margin-bottom:12px}
+.busca input{flex:1;min-width:0;max-width:none;padding:11px 12px;border-radius:0}
+.busca .botao{flex:none;padding:13px 16px}
+
+/* ---- início: manchete ---- */
+.destaque{gap:0;padding:0}
+.destaque-noticias .principal{margin:0 calc(var(--recuo) * -1);min-height:min(100vw,440px)}
+.principal .texto{padding:20px var(--recuo)}
+.principal::after{background:linear-gradient(to top,rgba(17,13,12,.96) 10%,rgba(17,13,12,.75) 45%,rgba(17,13,12,.05) 85%)}
+.destaque-noticias .principal h1{font-size:1.6rem;letter-spacing:-.02em}
+.destaque-noticias .resumo{font-size:1rem;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.destaque-noticias .laterais{grid-template:auto/1fr 1fr;gap:16px;padding-top:16px}   /* tablet: duas lado a lado */
+.hoje{gap:10px}
+a.hoje-card{padding:10px;gap:12px}
+.hoje-card .tag{margin-bottom:4px}
+.hoje-card h3{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.hoje-card .contagem{font-size:1.15rem}
+
+/* ---- calendário: linhas compactas ---- */
+.linha{gap:8px}
+.linha-capas li{display:grid;grid-template-columns:112px auto 1fr;grid-template-areas:"foto nome nome" "foto data falta";gap:4px 10px;
+  align-items:center;align-content:center;padding:8px;}
+.linha-capas .miniatura{grid-area:foto;width:112px;aspect-ratio:3/2}
+.linha-capas li > div{grid-area:nome;align-self:end}
+.linha-capas time{grid-area:data;min-width:0;align-self:start}
+.linha-capas strong{grid-area:falta;align-self:start;color:var(--texto);font-weight:600;font-size:.9rem;line-height:1.7}
+.linha-capas .breve strong{color:var(--laranja)}
+.linha-capas h3{margin:0;font-size:1rem;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.linha-capas .meta{margin-top:2px;font-size:.75rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.linha-capas li:hover .miniatura img{transform:none}
+.linha-capas li{position:relative}
+.linha-capas h3 a::after{content:"";position:absolute;inset:0}      /* a linha toda é clicável */
+
+/* ---- ofertas ---- */
+.filtros-ofertas{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.filtros-ofertas .filtros{grid-column:1/-1;min-width:0}
+.filtros-ofertas label{display:block;margin:0;font-size:.75rem}
+.filtros-ofertas select{display:block;width:100%;margin-top:4px;padding:11px 8px;border-radius:0}
+.capa-box .capa-fundo,.capa-box.retrato .capa-fundo{display:none}   /* o desfoque pesa no celular */
+.paginacao a.filtro{min-width:46px;padding:12px 6px}
+
+/* ---- página da oferta ---- */
+.voltar{display:inline-block;padding:14px 0 0;color:var(--mudo);font-size:.85rem}
+.artigo .voltar{margin-top:0}
+.voltar + h1{margin-top:12px}
+.pagina-oferta{margin:14px 0;gap:16px}
+.pagina-oferta .botao{display:block;margin-top:0}
+.numeros{gap:8px}
+.numeros .painel{min-width:0;padding:10px;font-size:.75rem;color:var(--mudo)}
+.numeros strong{font-size:1.05rem;white-space:nowrap}
+.pagina-oferta section.painel{padding:14px}
+.pagina-oferta .historico svg{height:140px}
+
+/* ---- página da notícia ---- */
+.artigo h1{font-size:1.6rem;line-height:1.12}
+.resumo-artigo{font-size:1.05rem}
+.artigo-fig{margin:18px calc(var(--recuo) * -1)}
+.artigo-fig figcaption{padding:0 var(--recuo)}
+.texto-artigo{margin-top:18px;font-size:1.1rem;line-height:1.65}
+.fonte-artigo a,.fonte-topo{padding:6px 0}
+
+/* ---- página do jogo ---- */
+.jogo-topo{margin-top:0;gap:18px}
+.jogo-topo .botao{display:block}
+.ficha{gap:14px}
+.galeria{display:flex;gap:8px;margin:0 calc(var(--recuo) * -1);padding:0 var(--recuo);overflow-x:auto;scroll-snap-type:x mandatory;
+  scroll-padding:0 var(--recuo);scrollbar-width:none}
+.galeria::-webkit-scrollbar{display:none}
+.foto-galeria{flex:none;width:min(82%,420px);scroll-snap-align:start}
+.jogo video{display:block}
+.lb-seta{bottom:calc(16px + var(--base))}
+
+/* ===== só celular (até 700px) ===== */
+@media (max-width:700px){
+  .jogo-capa{width:100vw;max-width:none;margin:0 calc(var(--recuo) * -1)}
+  .ficha{grid-template-columns:1fr 1fr}
+  .ficha > div{min-width:0}
+  .pagina-oferta img{aspect-ratio:16/9;object-fit:contain;background:#1f1a18;margin-bottom:12px}
+
+  /* notícias: foto pequena ao lado do título */
+  .destaque-noticias .laterais{grid-template:none;gap:0;padding-top:0}
+  .grade-noticias{grid-template-columns:minmax(0,1fr);gap:0}
+  .lateral,.noticia,.noticia.lado{display:grid;grid-template-columns:112px minmax(0,1fr);gap:0 14px;padding:14px 0;
+    background:none;border:0;border-bottom:1px solid var(--linha);align-content:start;align-items:start}
+  .lateral{grid-template-rows:auto auto 1fr}
+  .lateral img,.lateral .sem-img{grid-row:1/4;aspect-ratio:4/3;margin:0;font-size:.6rem;text-align:center}
+  .noticia .foto,.lado .foto{width:auto;aspect-ratio:4/3;margin:0;font-size:.6rem;text-align:center}
+  .lateral .tags{margin-bottom:4px}
+  .lateral .tag,.noticia .tag{padding:0;margin-bottom:4px;background:none;color:var(--laranja);font-size:.68rem;letter-spacing:.06em}
+  .lateral h3,.noticia h3,.lado h3{font-size:1rem;line-height:1.25;margin:0}
+  .noticia .chamada{display:none}
+  .noticia .meta,.lateral .meta{margin-top:4px;padding:0;font-size:.75rem}
+  .noticia:focus-within{outline-offset:-2px}
+
+  /* a primeira da lista continua grande */
+  .noticia.manchete{display:block;padding-top:0}
+  .manchete .foto{aspect-ratio:16/9;margin:0 calc(var(--recuo) * -1) 12px;font-size:1rem}
+  .manchete h3{font-size:1.4rem;line-height:1.15}
+  .manchete .chamada{display:-webkit-box;margin-top:6px}
+
+  /* ofertas e jogos por plataforma: duas colunas */
+  #grade-ofertas,.grade-jogos{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .oferta,.grade-jogos .painel{padding:0 0 10px;min-width:0;}
+  .oferta > :not(.capa-box){margin-left:10px;margin-right:10px}
+  .capa-box{aspect-ratio:3/2;margin-bottom:10px}
+  .capa-box .capa,.capa-box.retrato .capa{object-fit:cover}
+  .oferta > .tag{margin-top:10px;margin-bottom:6px}
+  .oferta > .capa-box + .tag{position:absolute;top:8px;left:8px;margin:0}
+  .oferta h3,.grade-jogos h3{margin-bottom:4px;font-size:.92rem;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .oferta .meta{margin:0 10px 4px;font-size:.75rem}
+  .oferta .preco{margin-bottom:0;line-height:1.3}
+  .oferta .preco s{display:block;color:var(--mudo);font-size:.75rem}
+  .oferta .preco strong{font-size:1.05rem}
+  .oferta .historico{display:none}                                  /* o histórico está na página da oferta */
+  .oferta > .botao{height:0;margin:0;padding:0;font-size:0;background:none!important}   /* o cartão inteiro já é o link */
+  .grade-jogos .painel{position:relative}
+  .grade-jogos .painel > a::after{content:"";position:absolute;inset:0}
+  .grade-jogos .capa{display:block;aspect-ratio:3/2;margin-bottom:10px}
+  .grade-jogos h3,.grade-jogos time,.grade-jogos .meta{margin-left:10px;margin-right:10px}
+  .grade-jogos time{font-size:.85rem}
+  .grade-jogos .meta{margin-top:0;font-size:.75rem}
+}

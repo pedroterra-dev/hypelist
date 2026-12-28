@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block titulo %}Hypelist | Lançamentos, notícias e ofertas de games{% endblock %}</title>
   <meta name="description" content="{% block descricao %}Calendário de lançamentos, notícias, ofertas e gift cards de games em um só lugar.{% endblock %}">
   <meta name="theme-color" content="#110d0c">
@@ -19,8 +19,19 @@
   <meta property="og:image:height" content="630">{% endblock %}
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23e8571f'/%3E%3Ctext x='16' y='24' font-size='22' font-weight='800' text-anchor='middle' fill='%23110d0c' font-family='Arial'%3EH%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet" media="(min-width:901px)">
+  <link rel="stylesheet" href="{{ estatico('style.css') }}">
+  <link rel="stylesheet" href="{{ estatico('celular.css') }}" media="(max-width:900px)">
+  <script>
+    // imagem falhou: tenta o endereço original (data-original) e, se falhar também, some
+    function reserva(img){
+      var o=img.dataset.original;
+      if(img.parentElement.tagName==="PICTURE")img.parentElement.querySelectorAll("source").forEach(function(s){s.remove()});
+      if(o){delete img.dataset.original;img.src=o}else img.remove();
+    }
+  </script>
   {% block dados_estruturados %}{% endblock %}
 </head>
 <body>
@@ -86,6 +97,46 @@
     · <a href="{{ url_for('sobre') }}">Sobre e correções</a> · <a href="{{ url_for('privacidade') }}">Privacidade</a></footer>
 </div>
 </div>
+{# menu de baixo: só aparece no celular (static/celular.css) #}
+<nav class="barra-cel" aria-label="Menu do celular">
+  {% for rota, nome, icone in [
+    ('inicio', 'Início', 'M3 11l9-8 9 8v10h-6v-6H9v6H3z'),
+    ('noticias', 'Notícias', 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7'),
+    ('ofertas', 'Ofertas', 'M3 12V4h8l10 10-8 8zM7.5 8.5h.01'),
+    ('calendario', 'Calendário', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4')] %}
+  <a href="{{ url_for(rota) }}" {% if request.endpoint == rota %}class="ativo" aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icone }}"/></svg>{{ nome }}</a>
+  {% endfor %}
+  <button type="button" id="abrir-mais" aria-expanded="false" aria-controls="menu-lateral" {% if request.endpoint in ('animes', 'plataforma', 'giftcards') %}class="ativo"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mais</button>
+</nav>
+<script>
+(function () {
+  const pagina = document.querySelector(".pagina"), menu = document.getElementById("menu-lateral");
+  const mais = document.getElementById("abrir-mais");
+  function abrir(sim) {
+    pagina.classList.toggle("menu-aberto", sim);
+    mais.setAttribute("aria-expanded", String(sim));
+  }
+  mais.addEventListener("click", () => {
+    const sim = !pagina.classList.contains("menu-aberto");
+    abrir(sim);
+    if (sim) menu.querySelector("a").focus({ preventScroll: true });
+  });
+  document.addEventListener("click", e => {
+    if (pagina.classList.contains("menu-aberto") && !menu.contains(e.target) && !mais.contains(e.target)) {
+      e.preventDefault();          // o toque fora só fecha o menu
+      abrir(false);
+    }
+  }, true);
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && pagina.classList.contains("menu-aberto")) { abrir(false); mais.focus(); }
+  });
+  // deixa o filtro escolhido à vista quando a fila rola para o lado
+  document.querySelectorAll(".filtros").forEach(f => {
+    const a = f.querySelector(".ativo");
+    if (a && f.scrollWidth > f.clientWidth) f.scrollLeft = a.offsetLeft - f.offsetLeft - 60;
+  });
+})();
+</script>
 <script>
 (function () {
   const pagina = document.querySelector(".pagina"), botao = document.querySelector(".menu-recolher");

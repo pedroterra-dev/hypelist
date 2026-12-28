@@ -6,7 +6,7 @@
 {% block conteudo %}
 <article class="jogo">
   <div class="jogo-topo">
-    {% if j.imagem %}<img class="jogo-capa" src="{{ j.imagem }}" alt="Capa de {{ j.nome }}">{% endif %}
+    {% if j.imagem %}<picture><source media="(max-width:900px)" srcset="{{ j.imagem|leve(640) }}"><img class="jogo-capa" src="{{ j.imagem|leve(1280) }}" data-original="{{ j.imagem }}" alt="Capa de {{ j.nome }}" fetchpriority="high" onerror="reserva(this)"></picture>{% endif %}
     <div>
       <div class="tags">
         {% if j.nota %}<span class="tag">Metacritic {{ j.nota }}</span>{% endif %}
@@ -38,13 +38,13 @@
 
   {% if j.video %}
   <h2>Trailer</h2>
-  <video controls preload="none" poster="{{ j.imagem }}" src="{{ j.video }}"></video>
+  <video controls preload="none" poster="{{ j.imagem|leve(640) }}" src="{{ j.video }}"></video>
   {% endif %}
 
   {% if j.fotos %}
   <h2>Imagens</h2>
   <div class="galeria">{% for f in j.fotos %}
-    <a class="foto-galeria" href="{{ f }}" aria-label="Ampliar imagem {{ loop.index }}"><img src="{{ f }}" alt="Imagem {{ loop.index }} de {{ j.nome }}" loading="lazy"></a>
+    <a class="foto-galeria" href="{{ f }}" aria-label="Ampliar imagem {{ loop.index }}"><img src="{{ f|leve(640) }}" data-original="{{ f }}" alt="Imagem {{ loop.index }} de {{ j.nome }}" loading="lazy" decoding="async" onerror="reserva(this)"></a>
   {% endfor %}</div>
   {% endif %}
 
