@@ -5,27 +5,35 @@
 {% block dados_estruturados %}<script type="application/ld+json">{{ ld|tojson }}</script>{% endblock %}
 {% block conteudo %}
 <article class="jogo">
-  <div class="jogo-topo">
-    {% if j.imagem %}<picture><source media="(max-width:900px)" srcset="{{ j.imagem|leve(640) }}"><img class="jogo-capa" src="{{ j.imagem|leve(1280) }}" data-original="{{ j.imagem }}" alt="Capa de {{ j.nome }}" fetchpriority="high" onerror="reserva(this)"></picture>{% endif %}
-    <div>
+  <section class="jogo-heroi{% if not j.imagem %} sem-arte{% endif %}">
+    {% if j.imagem %}<picture><source media="(max-width:900px)" srcset="{{ j.imagem|leve(640) }}"><img class="jogo-arte" src="{{ j.imagem|leve(1280) }}" data-original="{{ j.imagem }}" alt="" fetchpriority="high" onerror="reserva(this)"></picture>{% endif %}
+    <div class="jogo-info">
       <div class="tags">
         {% if j.nota %}<span class="tag">Metacritic {{ j.nota }}</span>{% endif %}
-        {% for g in j.generos[:3] %}<span class="tag contorno">{{ g }}</span>{% endfor %}
+        {% for g in j.generos[:3] %}<span class="tag">{{ g }}</span>{% endfor %}
       </div>
       <h1>{{ j.nome }}</h1>
-      {% if j.data %}
-      <p><time datetime="{{ j.data.isoformat() }}">{{ j.data.strftime('%d/%m/%Y') }}</time>
-        · {% if j.faltam >= 0 %}sai {{ j.faltam|dias }}{% else %}já lançado{% endif %}</p>
-      <a class="botao" href="{{ url_for('agenda_jogo', id_jogo=j.id) }}">Adicionar ao calendário</a>
-      {% else %}<p class="meta">Data ainda não anunciada.</p>{% endif %}
+      <div class="jogo-acoes">
+        {% if j.data and j.faltam >= 0 %}<a class="botao" href="{{ url_for('agenda_jogo', id_jogo=j.id) }}">Adicionar ao calendário</a>{% endif %}
+        {% if j.site %}<a class="botao vazado" href="{{ j.site }}" target="_blank" rel="noopener noreferrer">Site oficial</a>{% endif %}
+      </div>
     </div>
-  </div>
+    <div class="jogo-contagem">
+      {% if not j.data %}<strong class="frase">Data não anunciada</strong>
+      {% else %}
+      {% if j.faltam > 1 %}<span>Faltam</span><strong>{{ j.faltam }}</strong><span>dias</span>
+      {% elif j.faltam == 1 %}<strong class="frase">Sai amanhã</strong>
+      {% elif j.faltam == 0 %}<strong class="frase">Sai hoje</strong>
+      {% else %}<strong class="frase">Já lançado</strong>{% endif %}
+      <time datetime="{{ j.data.isoformat() }}">{{ j.data|extenso }}</time>
+      {% endif %}
+    </div>
+  </section>
 
   <dl class="ficha">
     {% if j.plataformas %}<div><dt>Plataformas</dt><dd>{{ j.plataformas|join(', ') }}</dd></div>{% endif %}
     {% if j.devs %}<div><dt>Desenvolvedora</dt><dd>{{ j.devs|join(', ') }}</dd></div>{% endif %}
     {% if j.publishers %}<div><dt>Publicadora</dt><dd>{{ j.publishers|join(', ') }}</dd></div>{% endif %}
-    {% if j.site %}<div><dt>Site oficial</dt><dd><a href="{{ j.site }}" target="_blank" rel="noopener noreferrer">{{ j.site }}</a></dd></div>{% endif %}
   </dl>
 
   {% if j.descricao %}

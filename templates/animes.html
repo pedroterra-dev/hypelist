@@ -4,7 +4,7 @@
 {% block og_imagem %}{% set capa = noticias|selectattr('imagem')|first %}{% if capa %}<meta property="og:image" content="{{ capa.imagem }}">{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block conteudo %}
 <h1>Animes</h1>
-<p class="meta">Notícias recentes do mundo dos animes, em português do Brasil, reunidas de sites especializados.</p>
+<p class="meta so-pc">Notícias recentes do mundo dos animes, em português do Brasil, reunidas de sites especializados.</p>
 <div class="busca">
   <input type="search" id="busca-noticias" placeholder="Buscar nas notícias de anime…" aria-label="Buscar nas notícias de anime">
 </div>
@@ -15,6 +15,7 @@
 <div id="mural">{{ b.noticias(noticias) }}</div>
 <p class="vazio" id="sem-resultado" hidden>Nenhuma notícia neste filtro agora. Escolha "Tudo".</p>
 <button type="button" class="botao" id="ver-mais" hidden>Ver mais</button>
+<p class="meta so-cel nota-fim">Notícias recentes do mundo dos animes, em português do Brasil, reunidas de sites especializados.</p>
 
 <script>
   const cards = [...document.querySelectorAll("#mural .noticia")];

@@ -3,7 +3,7 @@
 {% block descricao %}Datas de lançamento dos próximos jogos para PC, PlayStation, Xbox e Nintendo, mês a mês.{% endblock %}
 {% block conteudo %}
 <h1>Calendário de lançamentos</h1>
-<form class="busca" method="get">
+<form class="busca{% if not q %} so-pc{% endif %}" method="get">
   <input type="search" name="q" value="{{ q }}" placeholder="Buscar jogo…" aria-label="Buscar jogo">
   {% if plataforma %}<input type="hidden" name="plataforma" value="{{ plataforma }}">{% endif %}
   <button class="botao">Buscar</button>
@@ -14,7 +14,13 @@
   {% endfor %}
   <a class="filtro" href="{{ url_for('agenda_geral') }}">Baixar agenda (.ics)</a>
 </div>
-<p class="meta">Datas fornecidas pela RAWG e sujeitas a alteração pelas produtoras.</p>
+<p class="meta so-pc">Datas fornecidas pela RAWG e sujeitas a alteração pelas produtoras.</p>
+{% if meses %}<div class="visao" role="group" aria-label="Modo de exibição">
+  <button type="button" class="filtro" data-visao="cal-grade">Capas</button>
+  <button type="button" class="filtro" data-visao="cal-lista">Lista</button>
+</div>{% endif %}
+<div id="jogos-calendario" class="cal-grade">
+<script>try{if(localStorage.getItem("calendario-visao")==="cal-lista")document.currentScript.parentElement.className="cal-lista"}catch(e){}</script>
 {% for titulo, lista in meses %}
 <h2>{{ titulo }}</h2>
 <ul class="linha linha-capas">
@@ -23,7 +29,7 @@
     <a class="miniatura" href="{{ url_for('jogo', id_jogo=j.id) }}" tabindex="-1" aria-hidden="true">
       {% if j.imagem %}<img src="{{ j.imagem }}" alt="" loading="lazy" onerror="this.remove()">{% endif %}
     </a>
-    <time datetime="{{ j.data.isoformat() }}">{{ j.data.strftime('%d/%m') }}</time>
+    <time datetime="{{ j.data.isoformat() }}"><b>{{ j.data.strftime('%d') }}</b> <span>{{ j.data|mes_curto }}</span></time>
     <div>
       <h3><a href="{{ url_for('jogo', id_jogo=j.id) }}">{{ j.nome }}</a></h3>
       <p class="meta">{{ j.plataforma }}</p>
@@ -33,4 +39,24 @@
   {% endfor %}
 </ul>
 {% else %}<p class="vazio">Nenhum lançamento encontrado.</p>{% endfor %}
+</div>
+<p class="meta so-cel nota-fim">Datas fornecidas pela RAWG e sujeitas a alteração pelas produtoras.</p>
+<script>
+(function () {
+  const area = document.getElementById("jogos-calendario"), botoes = [...document.querySelectorAll(".visao button")];
+  function marcar() {
+    botoes.forEach(b => {
+      const sim = area.className === b.dataset.visao;
+      b.classList.toggle("ativo", sim);
+      b.setAttribute("aria-pressed", String(sim));
+    });
+  }
+  botoes.forEach(b => b.onclick = () => {
+    area.className = b.dataset.visao;
+    try { localStorage.setItem("calendario-visao", area.className); } catch (e) {}
+    marcar();
+  });
+  marcar();
+})();
+</script>
 {% endblock %}

@@ -5,6 +5,7 @@ a{color:inherit;text-decoration:none}
 .moldura{max-width:1600px;margin:auto;border:1px solid var(--linha)}
 
 picture{display:contents}source{display:none}
+.so-cel{display:none!important}
 .barra-cel,.topo-cel{display:none}            /* menu de baixo: ver celular.css */
 
 /* topo */
@@ -346,3 +347,89 @@ a.cartao.centro{cursor:pointer}
 .paginacao a.filtro{min-width:40px;padding:8px 6px;text-align:center;text-decoration:none}
 @media (min-width:901px){.lateral-menu{height:calc(100vh - 28px);box-sizing:border-box}}
 .paginacao span{align-self:center;color:var(--mudo)}
+
+/* ===== v1.0: menos laranja, marca, busca, lojas, calendário e página do jogo =====
+   Regra do laranja: só no que se clica para agir, no que está selecionado e no que é urgente. */
+time,strong{color:inherit}
+h2::before{background:#6b625c}
+.tag{background:#2b2421;color:#e9dfd7}
+.tag.contorno{background:rgba(17,13,12,.5)}
+.oferta > .tag,.hoje-card .tag{background:var(--laranja);color:#110d0c}
+.hoje-card .tag{background:#2b2421;color:#e9dfd7}
+.hoje-card .contagem{color:var(--texto)}
+.numeros strong{color:var(--texto)}
+.breve{border-color:var(--linha)}
+.breve > strong{color:var(--laranja)}
+.noticia .foto > span,.lateral .sem-img{color:#a89c93}
+.oferta .botao,main > .botao,.botao.vazado{background:transparent;color:var(--texto);box-shadow:inset 0 0 0 1px #6b625c}
+.oferta:hover .botao,main > .botao:hover,.botao.vazado:hover{background:var(--texto);color:#110d0c;box-shadow:none}
+
+/* marca */
+.logo{display:inline-flex;align-items:center;gap:12px}
+.marca{width:1.15em;height:1.15em;flex:none}
+.marca .placa{fill:var(--laranja)}
+.marca .traco{fill:none;stroke:#110d0c;stroke-width:4.5}
+
+/* busca do topo */
+.busca-topo{display:flex;width:min(420px,42%);margin-left:auto;border:1px solid var(--linha);background:var(--painel)}
+.busca-topo:focus-within{border-color:var(--texto)}
+.busca-topo input{flex:1;min-width:0;max-width:none;padding:11px 14px;border:0;background:none;outline:0;font-size:.95rem}
+.busca-topo button{flex:none;width:46px;background:none;border:0;color:var(--mudo);cursor:pointer}
+.busca-topo button:hover{color:var(--texto)}
+.busca-topo svg,.topo-lupa svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;vertical-align:middle}
+.busca-pagina{display:none}
+.grade-jogos{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+
+/* cor de cada loja */
+.loja-steam{--loja:#66c0f4}
+.loja-epic{--loja:#d8cfc8}
+.loja-playstation{--loja:#3d9bf0}
+.loja-xbox{--loja:#3fb93f}
+.loja-nintendo{--loja:#ff4655}
+.oferta{border-top:3px solid var(--loja,var(--linha))}
+.oferta:hover{border-color:var(--loja,var(--laranja))}
+.nome-loja{color:var(--loja,var(--mudo));font-weight:700}
+.nome-loja::before,.filtro[class*="loja-"]::before{content:"";display:inline-block;width:8px;height:8px;margin-right:8px;background:var(--loja)}
+.filtro.ativo[class*="loja-"]{background:var(--loja);border-color:var(--loja)}
+.filtro.ativo[class*="loja-"]::before{display:none}
+
+/* selo de menor preço */
+.selo{display:inline-block;align-self:flex-start;margin-bottom:8px;padding:3px 10px;background:#ffd84d;color:#110d0c;font-size:.72rem;font-weight:800;line-height:1.5}
+
+/* calendário */
+.visao{display:flex;gap:8px;margin-top:20px}
+.linha-capas time b{font-weight:700}
+.linha-capas time span{text-transform:uppercase;font-size:.8em}
+.cal-lista .linha-capas time{min-width:4.2rem}
+.cal-grade .linha-capas{grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.cal-grade .linha-capas li{position:relative;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;padding:0;overflow:hidden;transition:border-color .15s ease}
+.cal-grade .linha-capas li:hover{border-color:#6b625c}
+.cal-grade .linha-capas .miniatura{width:100%;aspect-ratio:4/3}
+.cal-grade .linha-capas time{position:absolute;top:0;left:0;min-width:58px;padding:8px 10px;background:var(--fundo);text-align:center;line-height:1}
+.cal-grade .linha-capas time b{display:block;font-size:1.6rem;font-weight:800}
+.cal-grade .linha-capas time span{display:block;margin-top:4px;font-size:.72rem;letter-spacing:.08em}
+.cal-grade .linha-capas li > div{flex:1;padding:14px 14px 0}
+.cal-grade .linha-capas .meta{margin-top:4px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;white-space:normal}
+.cal-grade .linha-capas strong{padding:8px 14px 14px;font-size:.95rem}
+.cal-grade .linha-capas h3 a::after{content:"";position:absolute;inset:0}
+
+/* página do jogo */
+.jogo-heroi{position:relative;display:flex;align-items:flex-end;justify-content:space-between;gap:40px;min-height:min(74vh,640px);
+  margin:0 calc(var(--recuo) * -1);padding:48px var(--recuo) 40px;overflow:hidden;isolation:isolate}
+.jogo-heroi::after{content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(to top,var(--fundo) 2%,rgba(17,13,12,.72) 38%,rgba(17,13,12,.12) 78%),linear-gradient(to right,rgba(17,13,12,.6),transparent 65%)}
+.jogo-heroi.sem-arte{min-height:360px;background:linear-gradient(135deg,#3a1f12 0%,#1a1513 60%,#2a1a14 100%)}
+.jogo-arte{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:center 25%}
+.jogo-info{min-width:0;max-width:860px}
+.jogo-info h1{margin:0 0 22px;font-size:clamp(2.4rem,5vw,4.6rem);line-height:.98;text-wrap:balance}
+.jogo-acoes{display:flex;flex-wrap:wrap;gap:12px}
+.jogo-acoes .botao{margin:0;padding:14px 26px}
+.jogo-acoes .vazado{background:rgba(17,13,12,.45)}
+.jogo-contagem{flex:none;display:grid;justify-items:end;text-align:right;line-height:1}
+.jogo-contagem span{font-size:1.1rem;font-weight:700}
+.jogo-contagem strong{color:var(--laranja);font-size:clamp(4.5rem,9vw,8rem);font-weight:800;font-stretch:110%;letter-spacing:-.04em;line-height:.95}
+.jogo-contagem strong.frase{color:var(--texto);font-size:1.9rem;letter-spacing:-.02em}
+.jogo-contagem time{margin-top:14px;color:#d8cfc8;font-size:1rem;font-weight:500}
+main > .voltar{display:inline-block;margin-top:24px;color:var(--mudo);font-size:.85rem}
+main > .voltar:hover{color:var(--texto)}
+.voltar + h1{margin-top:20px}

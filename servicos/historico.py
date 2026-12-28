@@ -67,6 +67,13 @@ def _resumo(item, dia):
             "mudancas": [(d.strftime("%d/%m/%Y"), p) for d, p in reversed(pontos)]}
 
 
+def menor_registrado(item, preco):
+    """True se o preço atual é o menor já visto. Só vale depois de alguma mudança de preço:
+    com um registro só, qualquer preço seria "o menor"."""
+    pontos = [p for _, p in item["pontos"]]
+    return len(pontos) > 1 and preco <= min(pontos)
+
+
 def juntar(ofertas):
     """Cola o histórico em cada oferta (sem alterar a lista que está no cache)."""
     historico, dia = pegar("historico", _baixar, (), {}), hoje()
@@ -96,5 +103,7 @@ if __name__ == "__main__":
     vitrine = []
     for loja in lojas_ok:                          # 300 maiores descontos de cada loja
         vitrine += [o for o in ofertas if o["loja"] == loja][:300]
+    for o in vitrine:
+        o["menor_registrado"] = menor_registrado(historico[o["link"]], o["por"])
     Path("ofertas.json").write_text(json.dumps(vitrine, ensure_ascii=False), encoding="utf-8")
     print(f"{len(ofertas)} ofertas lidas, {len(historico)} jogos no histórico")

@@ -16,19 +16,20 @@
 
 {% macro ofertas(lista) %}
 <div class="grade" id="grade-ofertas">{% for o in lista %}
-  <article class="painel oferta" data-loja="{{ o.loja }}" data-desconto="{{ o.desconto }}" data-preco="{{ o.por_brl }}" data-ordem="{{ loop.index0 }}">
+  <article class="painel oferta {{ o.loja|classe_loja }}" data-loja="{{ o.loja }}" data-desconto="{{ o.desconto }}" data-preco="{{ o.por_brl }}" data-ordem="{{ loop.index0 }}">
     {% if o.imagem %}<div class="capa-box{% if o.retrato %} retrato{% endif %}">
       <img class="capa-fundo" src="{{ o.imagem }}" alt="" aria-hidden="true" loading="lazy">
       <img class="capa" src="{{ o.imagem }}" data-reserva="{{ o.imagem_reserva }}" alt="Capa de {{ o.nome }}" loading="lazy"
         onerror="var r=this.dataset.reserva;if(r&&this.src!==r){this.src=r;this.previousElementSibling.src=r;this.parentElement.classList.add('retrato')}else{this.parentElement.remove()}">
     </div>{% endif %}
     <span class="tag">{% if o.gratis %}Grátis{% else %}-{{ o.desconto }}%{% endif %}</span>
+    {% if o.menor_registrado %}<span class="selo">Menor preço registrado</span>{% endif %}
     <h3>{{ o.nome }}</h3>
-    <p class="meta">{{ o.loja }}</p>
+    <p class="meta nome-loja">{{ o.loja }}</p>
     <p class="preco">{% if o.gratis %}<s>{{ o.de_brl|brl }}</s> <strong>Grátis</strong>{% else %}<s>{{ o.de_brl|brl }}</s> <strong>{{ o.por_brl|brl }}</strong>{% endif %}</p>
         {% if o.historico %}
     <details class="historico">
-      <summary>Menor preço registrado: {{ o.historico.menor|brl }}</summary>
+      <summary>{% if o.menor_registrado %}Ver histórico de preço{% else %}Menor preço registrado: {{ o.historico.menor|brl }}{% endif %}</summary>
       <svg viewBox="0 0 200 60" preserveAspectRatio="none" role="img" aria-label="Histórico de preço de {{ o.nome }}">
         <path class="cheio" d="M0 {{ o.historico.y_cheio }}H200"/>
         <path class="serie" d="{{ o.historico.caminho }}"/>

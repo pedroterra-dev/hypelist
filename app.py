@@ -16,7 +16,7 @@ from servicos.noticias import (ANIME_FEEDS, FEEDS, TEMAS_ANIME, buscar_animes, b
                       buscar_noticias, tempo_relativo)
 from markupsafe import Markup
 from servicos.ofertas import brl, buscar_ofertas_todas
-from servicos.rawg import PLATAFORMAS, RawgIndisponivel, calendario_completo, detalhe, home as dados_home, jogos_da_plataforma
+from servicos.rawg import PLATAFORMAS, RawgIndisponivel, calendario_completo, detalhe, home as dados_home, jogos_da_plataforma, procurar
 
 app = Flask(__name__)
 _chave = os.environ.get("SECRET_KEY")
@@ -46,6 +46,26 @@ def dias(n):
     if n == 0:
         return "hoje"
     return "amanhã" if n == 1 else f"em {n} dias"
+
+
+CORES_LOJA = {"Steam": "steam", "Epic Games": "epic", "PlayStation": "playstation",
+              "Xbox": "xbox", "Nintendo": "nintendo"}
+
+
+@app.template_filter("classe_loja")
+def classe_loja(loja):
+    """Classe de CSS com a cor da loja (ver .loja-* no style.css)."""
+    return "loja-" + CORES_LOJA.get(loja, "outra")
+
+
+@app.template_filter("extenso")
+def extenso(d):
+    return f"{d.day} de {MESES[d.month - 1]} de {d.year}"
+
+
+@app.template_filter("mes_curto")
+def mes_curto(d):
+    return MESES[d.month - 1][:3]
 
 
 app.jinja_env.filters["tempo"] = tempo_relativo
@@ -90,7 +110,7 @@ def injetar_noticias():
 
 # ---------- cache na CDN da Vercel ----------
 # Só páginas iguais para todo mundo: ofertas fica de fora.
-PAGINAS_CACHEAVEIS = {"inicio", "noticias", "noticia", "calendario", "animes", "plataforma", "giftcards", "privacidade", "sobre", "oferta", "jogo"}
+PAGINAS_CACHEAVEIS = {"inicio", "noticias", "noticia", "calendario", "animes", "plataforma", "giftcards", "privacidade", "sobre", "oferta", "jogo", "busca"}
 
 
 @app.after_request
@@ -240,6 +260,20 @@ def calendario():
              for (a, m), g in groupby(jogos, key=lambda j: (j["data"].year, j["data"].month))]
     return render_template("calendario.html", meses=meses, filtros=FILTROS,
                            plataforma=plat, q=q)
+
+
+@app.route("/busca")
+def busca():
+    q = " ".join(request.args.get("q", "").split())[:60]
+    jogos, ofertas_achadas, noticias_achadas, rawg_ok = [], [], [], True
+    if len(q) >= 2:
+        termo = q.lower()
+        jogos, rawg_ok = procurar(q)
+        ofertas_achadas = [o for o in buscar_ofertas_todas() if termo in o["nome"].lower()][:8]
+        noticias_achadas = [n for n in buscar_noticias() + buscar_animes()
+                            if termo in (n["titulo"] + " " + n["resumo"]).lower()][:6]
+    return render_template("busca.html", q=q, jogos=jogos, ofertas=ofertas_achadas,
+                           noticias=noticias_achadas, rawg_ok=rawg_ok)
 
 
 POR_PAGINA = 48

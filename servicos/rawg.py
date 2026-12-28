@@ -95,6 +95,20 @@ def buscar(plataforma=None, quantos=24, paginas=1, dias=365):
     return sorted(jogos, key=lambda j: j["data"])
 
 
+def buscar_por_nome(texto):
+    """Jogos com esse nome (busca do topo), já lançados ou não."""
+    jogos = []
+    for j in _get("games", search=texto, page_size=12)["results"]:
+        data = date.fromisoformat(j["released"]) if j.get("released") else None
+        jogos.append({
+            "id": j["id"], "nome": j["name"], "data": data,
+            "imagem": miniatura(j.get("background_image")),
+            "plataforma": ", ".join(p["platform"]["name"] for p in j.get("platforms") or []),
+            "faltam": (data - hoje()).days if data else None,
+        })
+    return jogos
+
+
 def _opcional(caminho, **params):
     try:
         return _get(caminho, **params).get("results", [])
@@ -189,6 +203,13 @@ def home():
     }
     d = obter_varios(pedidos)
     return d["geral-24"], d["mes"], {nome: d[f"plat-{nome}"] for nome in PLATAFORMAS}
+
+
+def procurar(texto):
+    """Devolve (jogos, deu_certo)."""
+    chave = "busca-" + texto.lower()
+    jogos = pegar(chave, buscar_por_nome, (texto,), [])
+    return jogos, cache.get(chave, {}).get("ok", False)
 
 
 def jogos_da_plataforma(numero):

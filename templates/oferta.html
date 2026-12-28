@@ -3,7 +3,8 @@
 {% block conteudo %}
 <a class="voltar" href="{{ url_for('ofertas') }}">← Todas as ofertas</a>
 <h1>{{ o.nome }}</h1>
-<p class="meta">{{ o.loja }}</p>
+<p class="meta nome-loja {{ o.loja|classe_loja }}">{{ o.loja }}</p>
+{% if o.menor_registrado %}<p><span class="selo">Menor preço registrado</span></p>{% endif %}
 <div class="pagina-oferta">
   <div>
     {% if o.imagem %}<img src="{{ o.imagem }}" alt="Capa de {{ o.nome }}">{% endif %}

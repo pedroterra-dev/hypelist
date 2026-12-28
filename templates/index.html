@@ -82,7 +82,7 @@
 {# 4. Saindo em breve (próximos 30 dias, por data) #}
 {% if em_breve %}
 <h2>Saindo em breve · próximos 30 dias</h2>
-<ul class="linha linha-capas">
+<ul class="linha linha-capas trilho-cel">
   {% for j in em_breve %}
   <li class="painel {% if j.faltam <= 7 %}breve{% endif %}">
         <a class="miniatura" href="{{ url_for('jogo', id_jogo=j.id) }}" tabindex="-1" aria-hidden="true">

@@ -3,11 +3,11 @@
 {% block descricao %}Jogos em promoção na Steam, Epic Games, PlayStation Store e Xbox, atualizados ao longo do dia.{% endblock %}
 {% block conteudo %}
 <h1>Ofertas</h1>
-<p class="meta">Steam e Epic: preços convertidos para reais pela cotação do dólar do dia, por isso são aproximados (fonte: CheapShark). PlayStation e Xbox: preços em reais da loja brasileira.</p>
+<p class="meta so-pc">Steam e Epic: preços convertidos para reais pela cotação do dólar do dia, por isso são aproximados (fonte: CheapShark). PlayStation e Xbox: preços em reais da loja brasileira.</p>
 <form class="filtros-ofertas" method="get">
   <div class="filtros">
     {% for valor in [''] + lojas %}
-    <a class="filtro {% if valor == loja %}ativo{% endif %}" href="{{ url_for('ofertas', loja=valor or None, desconto=minimo or None, ordem=ordem or None) }}">{{ valor or 'Todas' }}</a>
+    <a class="filtro {% if valor %}{{ valor|classe_loja }} {% endif %}{% if valor == loja %}ativo{% endif %}" href="{{ url_for('ofertas', loja=valor or None, desconto=minimo or None, ordem=ordem or None) }}">{{ valor or 'Todas' }}</a>
     {% endfor %}
   </div>
   {% if loja %}<input type="hidden" name="loja" value="{{ loja }}">{% endif %}
@@ -28,5 +28,6 @@
   {% if ate < paginas %}<span>…</span>{{ link(ate + 1) }}{% endif %}
 </nav>
 {% endif %}
+<p class="meta so-cel nota-fim">Steam e Epic: preços convertidos para reais pela cotação do dólar do dia, por isso são aproximados (fonte: CheapShark). PlayStation e Xbox: preços em reais da loja brasileira.</p>
 
 {% endblock %}
