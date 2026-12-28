@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% extends "base.html" %}{% import "_blocos.html" as b %}
 {% block titulo %}{{ j.nome }} | Hypelist{% endblock %}
 {% block descricao %}{{ (j.descricao or j.nome)[:155]|replace('\n', ' ') }}{% endblock %}
 {% block og_imagem %}{% if j.imagem %}<meta property="og:image" content="{{ j.imagem }}">{% else %}{{ super() }}{% endif %}{% endblock %}
@@ -19,7 +19,8 @@
       </div>
     </div>
     <div class="jogo-contagem">
-      {% if not j.data %}<strong class="frase">Data não anunciada</strong>
+      {% if j.cancelado %}<strong class="frase">Cancelado</strong>
+      {% elif not j.data %}<strong class="frase">Data não anunciada</strong>
       {% else %}
       {% if j.faltam > 1 %}<span>Faltam</span><strong>{{ j.faltam }}</strong><span>dias</span>
       {% elif j.faltam == 1 %}<strong class="frase">Sai amanhã</strong>
@@ -34,19 +35,57 @@
     {% if j.plataformas %}<div><dt>Plataformas</dt><dd>{{ j.plataformas|join(', ') }}</dd></div>{% endif %}
     {% if j.devs %}<div><dt>Desenvolvedora</dt><dd>{{ j.devs|join(', ') }}</dd></div>{% endif %}
     {% if j.publishers %}<div><dt>Publicadora</dt><dd>{{ j.publishers|join(', ') }}</dd></div>{% endif %}
+    {% if j.steam.link %}<div><dt>Na Steam</dt><dd><a href="{{ j.steam.link }}" target="_blank" rel="noopener noreferrer">{{ j.steam.preco or 'Ver página' }}</a></dd></div>{% endif %}
   </dl>
 
+  {% if j.cancelado %}<p class="aviso">{{ j.cancelado }}</p>{% endif %}
   {% if j.descricao %}
   <h2>Sobre o jogo</h2>
   <div class="sobre">
     {% for p in j.descricao.split('\n') if p.strip() %}<p>{{ p }}</p>{% endfor %}
-    <p class="meta">{% if j.traduzida %}Descrição traduzida automaticamente do inglês. Fonte: RAWG.{% else %}Descrição em inglês, fornecida pela RAWG.{% endif %}</p>
+    <p class="meta">{% if j.origem == 'propria' %}{% elif j.origem == 'steam' %}Descrição da loja da Steam.{% elif j.origem == 'traduzida' %}Descrição traduzida automaticamente do inglês. Fonte: {{ j.fonte }}.{% else %}Descrição em inglês, fornecida pela {{ j.fonte }}.{% endif %}</p>
   </div>
+  {% else %}
+  <h2>Sobre o jogo</h2>
+  <p class="vazio">Ainda não há uma descrição publicada para este jogo.</p>
   {% endif %}
 
   {% if j.video %}
   <h2>Trailer</h2>
   <video controls preload="none" poster="{{ j.imagem|leve(640) }}" src="{{ j.video }}"></video>
+  {% elif j.steam.trailer %}
+  <h2>Trailer</h2>
+  <button type="button" class="trailer" id="trailer" data-video="{{ j.steam.trailer }}" data-link="{{ j.steam.link }}" aria-label="Assistir ao trailer de {{ j.nome }}">
+    <img src="{{ j.steam.trailer_capa }}" alt="" loading="lazy">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32"/><path d="M25 19l22 13-22 13z"/></svg>
+  </button>
+  <script>
+  // a Steam só entrega vídeo em HLS: o Safari toca direto; nos outros, a hls.js é baixada no clique
+  document.getElementById("trailer").addEventListener("click", function () {
+    const botao = this, endereco = botao.dataset.video, video = document.createElement("video");
+    video.controls = video.autoplay = video.playsInline = true;
+    function desistir() {
+      const a = document.createElement("a");
+      a.className = "botao vazado"; a.href = botao.dataset.link; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.textContent = "Ver o trailer na Steam";
+      (video.isConnected ? video : botao).replaceWith(a);
+    }
+    if (video.canPlayType("application/vnd.apple.mpegurl")) {
+      video.src = endereco; video.onerror = desistir; botao.replaceWith(video);
+      return;
+    }
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.light.min.js";
+    s.onerror = desistir;
+    s.onload = function () {
+      if (!window.Hls || !Hls.isSupported()) return desistir();
+      const hls = new Hls({ capLevelToPlayerSize: true });
+      hls.on(Hls.Events.ERROR, (e, d) => { if (d.fatal) { hls.destroy(); desistir(); } });
+      hls.loadSource(endereco); hls.attachMedia(video); botao.replaceWith(video);
+    };
+    document.head.append(s);
+  });
+  </script>
   {% endif %}
 
   {% if j.fotos %}
@@ -57,6 +96,10 @@
   {% endif %}
 
 </article>
+{% if noticias %}
+<h2>Notícias sobre {{ j.nome }}</h2>
+{{ b.noticias(noticias) }}
+{% endif %}
 {% if j.fotos %}
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Imagem ampliada" hidden>
   <button type="button" class="lb-fechar" aria-label="Fechar">×</button>

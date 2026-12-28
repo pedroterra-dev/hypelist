@@ -7,9 +7,12 @@ Precisa dos segredos RAWG_API_KEY e DEEPL_API_KEY no repositório.
 import json
 import os
 import random
+from datetime import date
 from pathlib import Path
 
+from .descricoes import DESCRICOES
 from .rawg import PLATAFORMAS, _get, buscar
+from .steam import buscar_na_steam, em_portugues
 from .traducao import _cortar, _deepl, caracteres_livres
 
 ARQUIVO = Path("traducoes.json")
@@ -30,18 +33,25 @@ def _ids_do_site():
 
 
 def completar(traducoes):
-    faltando = [i for i in _ids_do_site() if str(i) not in traducoes]
+    faltando = [i for i in _ids_do_site() if str(i) not in traducoes and i not in DESCRICOES]
     random.shuffle(faltando)      # jogos sem descrição não travam a fila
     try:
         limite = min(MAX_CARACTERES, caracteres_livres() - RESERVA)
     except Exception as erro:
         print(f"Não consegui ler a cota do DeepL ({erro!r}); usando um limite menor")
         limite = 12_000
-    gastos = novas = 0
+    gastos = novas = prontos = 0
     for id_jogo in faltando[:MAX_CONSULTAS]:
         try:
-            texto = _cortar((_get(f"games/{id_jogo}").get("description_raw") or "").strip())
+            j = _get(f"games/{id_jogo}")
+            data = date.fromisoformat(j["released"]) if j.get("released") else None
+            da_steam = buscar_na_steam(j["name"], data).get("descricao", "")
+            if em_portugues(da_steam):
+                prontos += 1                  # o site já usa o texto oficial em português
+                continue
+            texto = _cortar((j.get("description_raw") or "").strip() or da_steam)
             if not texto:
+                print(f"SEM DESCRIÇÃO: {j['name']} (/jogo/{id_jogo})")
                 continue
             if gastos + len(texto) > limite:
                 print("Parei no limite de caracteres")
@@ -55,7 +65,7 @@ def completar(traducoes):
             gastos += len(texto)
             novas += 1
     print(f"{novas} traduções novas ({gastos} caracteres), {len(traducoes)} no total, "
-          f"{len(faltando) - novas} na fila")
+          f"{prontos} já em português pela Steam, {len(faltando) - novas - prontos} sem tradução")
 
 
 if __name__ == "__main__":

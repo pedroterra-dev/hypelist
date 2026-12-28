@@ -381,8 +381,8 @@ h2::before{background:#6b625c}
 .grade-jogos{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 
 /* cor de cada loja */
-.loja-steam{--loja:#66c0f4}
-.loja-epic{--loja:#d8cfc8}
+.loja-steam{--loja:#000}
+.loja-epic{--loja:#a89f98}
 .loja-playstation{--loja:#3d9bf0}
 .loja-xbox{--loja:#3fb93f}
 .loja-nintendo{--loja:#ff4655}
@@ -435,3 +435,16 @@ main > .voltar:hover{color:var(--texto)}
 .voltar + h1{margin-top:20px}
 .texto-artigo h2{margin:1.6em 0 .5em;padding:0;border:0;font:700 1.25rem/1.3 Archivo,sans-serif;letter-spacing:0;text-transform:none}
 .texto-artigo h2::before{display:none}
+/* Steam é preta: precisa de um contorno claro para aparecer no fundo escuro */
+.nome-loja.loja-steam,.loja-steam .nome-loja{color:var(--texto)}
+.loja-steam .nome-loja::before,.nome-loja.loja-steam::before,.filtro.loja-steam::before{outline:1px solid #b9afa7}
+.oferta.loja-steam{box-shadow:0 -1px 0 #b9afa7}
+.oferta.loja-steam:hover{border-color:#000;box-shadow:0 0 0 1px #b9afa7}
+.filtro.ativo.loja-steam{color:var(--texto);border-color:#b9afa7}
+/* trailer da Steam */
+.trailer{position:relative;display:block;width:100%;max-width:900px;padding:0;border:0;background:#000;cursor:pointer}
+.trailer img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;opacity:.75;transition:opacity .15s ease}
+.trailer:hover img{opacity:1}
+.trailer svg{position:absolute;inset:0;width:72px;height:72px;margin:auto}
+.trailer circle{fill:var(--laranja)}
+.trailer path{fill:#110d0c}

@@ -5,6 +5,8 @@ from servicos.historico import juntar
 from flask.sessions import SecureCookieSessionInterface
 from datetime import datetime, timedelta, timezone
 from itertools import groupby, zip_longest
+from servicos.descricoes import CANCELADOS, DESCRICOES
+from servicos.steam import em_portugues
 from servicos.traducao import traduzir_jogo
 
 from dotenv import load_dotenv
@@ -13,7 +15,7 @@ load_dotenv()
 from flask import Flask, Response, abort, g, render_template, request, url_for
 
 from servicos.noticias import (ANIME_FEEDS, FEEDS, TEMAS_ANIME, buscar_animes, buscar_noticia,
-                      buscar_noticias, tempo_relativo)
+                      buscar_noticias, noticias_do_jogo, tempo_relativo)
 from markupsafe import Markup
 from servicos.ofertas import brl, buscar_ofertas_todas
 from servicos.rawg import PLATAFORMAS, RawgIndisponivel, calendario_completo, detalhe, home as dados_home, jogos_da_plataforma, procurar
@@ -88,6 +90,8 @@ def imagem_leve(url, largura):
     if "futurecdn.net/" in url:            # PC Gamer, GamesRadar e Tom's Hardware mandam em 1920px
         return re.sub(r"-(\d{3,4})-(\d{2})\.(\w+)$",
                       lambda m: f"-{min(largura, int(m[1]))}-{m[2]}.{m[3]}", url)
+    if "steamstatic.com/" in url and largura <= 650:       # imagens da galeria
+        return url.replace(".1920x1080.", ".600x338.")
     if "media.rawg.io/media/" in url:
         largura = 640 if largura <= 650 else 1280          # tamanhos que a RAWG aceita
         return re.sub(r"/media/(games|screenshots)/", rf"/media/resize/{largura}/-/\1/", url, count=1)
@@ -201,9 +205,21 @@ def jogo(id_jogo):
     if not j:
         abort(404)
     j = dict(j)
-    j["descricao"], j["traduzida"] = traduzir_jogo(id_jogo, j["descricao"])
+    da_steam = j["steam"].get("descricao", "")
+    j["cancelado"] = CANCELADOS.get(id_jogo, "")
+    if j["cancelado"]:
+        j["data"] = j["faltam"] = None
+    if id_jogo in DESCRICOES:
+        j["descricao"], j["origem"] = DESCRICOES[id_jogo], "propria"
+    elif em_portugues(da_steam):             # texto oficial em português: dispensa o DeepL
+        j["descricao"], j["origem"] = da_steam, "steam"
+    else:
+        fonte = "RAWG" if j["descricao"] else "Steam"
+        j["descricao"], traduzida = traduzir_jogo(id_jogo, j["descricao"] or da_steam)
+        j["origem"] = "traduzida" if traduzida else "ingles"
+        j["fonte"] = fonte
     # descrição ainda em inglês: guarda por pouco tempo, para a tradução aparecer logo
-    g.tempo_cdn = 300 if j["descricao"] and not j["traduzida"] else 3600
+    g.tempo_cdn = 300 if j["descricao"] and j["origem"] == "ingles" else 3600
     j["generos"] = [GENEROS.get(g, g) for g in j["generos"]]
 
     # dados estruturados (JSON-LD) para o Google entender a página
@@ -223,7 +239,7 @@ def jogo(id_jogo):
         ld["author"] = [{"@type": "Organization", "name": d} for d in j["devs"]]
     if j["publishers"]:
         ld["publisher"] = [{"@type": "Organization", "name": p} for p in j["publishers"]]
-    return render_template("jogo.html", j=j, ld=ld)
+    return render_template("jogo.html", j=j, ld=ld, noticias=noticias_do_jogo(j["nome"]))
 
 
 @app.route("/noticias")

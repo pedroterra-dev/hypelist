@@ -46,11 +46,13 @@ POR_FEED = int(os.getenv("POR_FEED", "8"))  # itens lidos de cada feed
 MAX_NOVAS_POR_CICLO = int(os.getenv("MAX_NOVAS_POR_CICLO", "20"))  # limita custo
 TAMANHO_LOTE = 5  # notícias por chamada (poucas, para a IA desenvolver cada uma)
 MAX_MATERIAL = 7000  # caracteres do feed enviados à IA, por notícia
-VERSAO = 2  # aumente quando mudar as regras: refaz as notícias que ainda estão nos feeds
+VERSAO = 3  # aumente quando mudar as regras: refaz as notícias que ainda estão nos feeds
 MATERIAL_RICO = 700  # a partir daqui vale refazer uma notícia antiga que saiu curta
 MAX_NO_CACHE = 400
 ORIGENS_PERMITIDAS = os.getenv("ORIGENS_PERMITIDAS", "*").split(",")
 CACHE_ARQUIVO = Path(__file__).with_name("noticias_cache.json")
+# Instruções do Humanizer (github.com/blader/humanizer, licença MIT). Sem o arquivo, a etapa é pulada.
+HUMANIZER_ARQUIVO = Path(__file__).with_name("humanizer.md")
 
 # Confira/ajuste os feeds: alguns sites mudam a URL com o tempo.
 FEEDS = [
@@ -129,6 +131,24 @@ PROMPT_REVISAO = PROMPT_SISTEMA + """
 
 REVISÃO: cada item traz também "texto_atual" e "problemas". Reescreva o item corrigindo
 todos os problemas e mantendo o que já está bom. Número que não está no material deve sair."""
+
+PROMPT_HUMANIZER = """Você é o editor final de um site brasileiro de games. Vai receber notícias prontas,
+em português do Brasil, e deve deixá-las com cara de texto escrito por uma pessoa, seguindo o
+guia abaixo. O guia foi escrito para o inglês: aplique a mesma ideia ao português.
+
+Estas regras valem mais que o guia:
+- Não acrescente nenhum fato, número, nome ou opinião, mesmo que você saiba que é verdade.
+- Não tire informação: todos os fatos, nomes, números, datas e atribuições continuam no texto.
+- Continue em português do Brasil, no tom de notícia. Nada de "eu" nem de conversa com o leitor.
+- Mantenha os parágrafos separados por linha em branco e os intertítulos que começam com "## ".
+- Mantenha o tamanho parecido. Se um trecho já está bom, deixe como está.
+- Título com até 90 caracteres e resumo com até 160.
+
+Responda SOMENTE com um JSON válido: uma lista de objetos {"id","titulo","resumo","texto"},
+mantendo o "id" recebido. Sem comentários e sem listar o que mudou.
+
+===== GUIA =====
+"""
 
 cliente = AsyncAnthropic() if PROVEDOR == "anthropic" else None  # lê ANTHROPIC_API_KEY do ambiente
 cache: dict[str, dict] = {}
@@ -209,6 +229,15 @@ def achar_problemas(r: dict, n: dict) -> list[str]:
     if tudo.count("—") > 1:
         problemas.append("troque os travessões por vírgulas ou pontos")
     return problemas
+
+
+def humanizada_ok(antes: dict, depois) -> bool:
+    """A versão do Humanizer só é aceita se não mexeu nos números nem encolheu ou inchou a notícia."""
+    if not valida(depois):
+        return False
+    a, d = (" ".join(str(r.get(c) or "") for c in ("titulo", "resumo", "texto")) for r in (antes, depois))
+    proporcao = len(depois["texto"].split()) / max(1, len(antes["texto"].split()))
+    return _numeros(a) == _numeros(d) and 0.75 <= proporcao <= 1.25
 
 
 def valida(r) -> bool:
@@ -325,6 +354,14 @@ async def reescrever_lote(lote: list[dict], revisar: dict[str, dict] | None = No
          "palavras": tamanho_pedido(n["material"]), **((revisar or {}).get(n["id"], {}))}
         for n in lote
     ]
+    return await pedir(material, prompt)
+
+
+async def humanizar(textos: list[dict], guia: str) -> dict[str, dict]:
+    return await pedir(textos, PROMPT_HUMANIZER + guia)
+
+
+async def pedir(material: list[dict], prompt: str) -> dict[str, dict]:
     for espera in (30, 90, None):  # tenta até 3 vezes
         try:
             if PROVEDOR == "anthropic":
@@ -396,6 +433,23 @@ async def atualizar():
             escritas.update({k: r for k, r in corrigidas.items() if k in revisar and valida(r)})
             await asyncio.sleep(PAUSA_ENTRE_LOTES)
 
+        # última etapa: Humanizer. Se falhar ou mexer nos fatos, fica a versão anterior.
+        humanizadas = 0
+        if HUMANIZER_ARQUIVO.exists():
+            guia = re.sub(r"\A---.*?\n---\n", "", HUMANIZER_ARQUIVO.read_text(encoding="utf-8"), flags=re.S)
+            prontas = [n["id"] for n in fila if valida(escritas.get(n["id"]))]
+            for i in range(0, len(prontas), TAMANHO_LOTE):
+                textos = [{"id": k, **{c: escritas[k].get(c) or "" for c in ("titulo", "resumo", "texto")}}
+                          for k in prontas[i : i + TAMANHO_LOTE]]
+                voltaram = await humanizar(textos, guia)
+                for t in textos:
+                    if humanizada_ok(t, voltaram.get(t["id"])):
+                        escritas[t["id"]] = voltaram[t["id"]]
+                        humanizadas += 1
+                await asyncio.sleep(PAUSA_ENTRE_LOTES)
+        else:
+            print("[humanizer] humanizer.md não encontrado: etapa pulada")
+
         publicadas = barradas = ignoradas = 0
         for n in fila:
             r = escritas.get(n["id"])
@@ -434,7 +488,7 @@ async def atualizar():
         salvar_cache()
         ultima_atualizacao = datetime.now(timezone.utc).isoformat()
         print(f"[ok] {publicadas} de {len(fila)} publicadas ({len(novas)} novas, {len(fila) - len(novas)} refeitas), "
-              f"{len(revisar)} revisadas, {barradas} barradas, {ignoradas} ignoradas; {len(cache)} no cache")
+              f"{len(revisar)} revisadas, {humanizadas} humanizadas, {barradas} barradas, {ignoradas} ignoradas; {len(cache)} no cache")
 
 
 async def loop_atualizacao():

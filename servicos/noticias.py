@@ -393,6 +393,15 @@ def buscar_noticia(id_noticia):
     return next((n for n in _reunir([API_FEED]) if n.get("id") == id_noticia), None)
 
 
+def noticias_do_jogo(nome, quantas=3):
+    """Notícias que citam o jogo pelo nome (na página do jogo)."""
+    if len(nome) < 4:
+        return []
+    rx = re.compile(r"(?<!\w)" + re.escape(nome) + r"(?!\w)", re.I)
+    return [n for n in _reunir([API_FEED]) if n.get("id")
+            and rx.search(" ".join([n["titulo"], n["resumo"], *n["paragrafos"]]))][:quantas]
+
+
 def tempo_relativo(data):
     """Filtro para os templates: 'há 5 min', 'há 3 h', 'há 2 dias'."""
     if not data:

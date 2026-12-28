@@ -10,6 +10,9 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
+from .descricoes import CANCELADOS
+from .steam import buscar_na_steam
+
 ARQUIVO_CHAVE = Path(__file__).resolve().parent.parent / "chave_rawg.txt"
 PLATAFORMAS = {"PC": 1, "PlayStation": 2, "Xbox": 3, "Nintendo Switch": 7}
 
@@ -77,7 +80,7 @@ def buscar(plataforma=None, quantos=24, paginas=1, dias=365):
             print(f"RAWG: parei na página {pagina}: {erro!r}")
             break                                  # mostra o que já veio
         for j in dados["results"]:
-            if not j.get("released"):
+            if not j.get("released") or j["id"] in CANCELADOS:
                 continue
             data = date.fromisoformat(j["released"])
             jogos.append({
@@ -129,13 +132,17 @@ def buscar_detalhe(id_jogo):
         if erro.code == 404:
             return None                 # o jogo realmente não existe
         raise
-    fotos = _opcional(f"games/{id_jogo}/screenshots", page_size=6)
-    videos = _opcional(f"games/{id_jogo}/movies")
+    data = date.fromisoformat(j["released"]) if j.get("released") else None
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        fotos = pool.submit(_opcional, f"games/{id_jogo}/screenshots", page_size=6)
+        videos = pool.submit(_opcional, f"games/{id_jogo}/movies")
+        steam = pool.submit(buscar_na_steam, j["name"], data).result()
+        fotos, videos = fotos.result(), videos.result()
+    fotos = [f["image"] for f in fotos if f.get("image")]
     video = ""
     if videos:
         arquivos = videos[0].get("data") or {}
         video = arquivos.get("max") or arquivos.get("480") or ""
-    data = date.fromisoformat(j["released"]) if j.get("released") else None
     return {
         "id": j["id"],
         "nome": j["name"],
@@ -144,12 +151,13 @@ def buscar_detalhe(id_jogo):
         "faltam": (data - hoje()).days if data else None,
         "imagem": j.get("background_image"),
         "nota": j.get("metacritic"),
-        "site": _link_seguro(j.get("website")),
-        "generos": [g["name"] for g in j.get("genres") or []],
+        "site": _link_seguro(j.get("website")) or _link_seguro(steam.get("site")),
+        "generos": [g["name"] for g in j.get("genres") or []] or steam.get("generos", []),
         "plataformas": [p["platform"]["name"] for p in j.get("platforms") or []],
-        "devs": [d["name"] for d in j.get("developers") or []],
-        "publishers": [p["name"] for p in j.get("publishers") or []],
-        "fotos": [f["image"] for f in fotos if f.get("image")],
+        "devs": [d["name"] for d in j.get("developers") or []] or steam.get("devs", []),
+        "publishers": [p["name"] for p in j.get("publishers") or []] or steam.get("publishers", []),
+        "fotos": fotos if len(fotos) >= 3 else steam.get("fotos") or fotos,
+        "steam": steam,
         "video": video,
     }
 
