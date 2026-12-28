@@ -4,6 +4,9 @@ import sqlite3
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
+from .historico import _baixar
+from .rawg import calendario_completo, pegar
+
 BANCO = "/tmp/hypelist.db" if os.environ.get("VERCEL") else "hypelist.db"
 MAX_CARACTERES = 5000   # descrições enormes são cortadas para economizar a cota gratuita
 
@@ -33,19 +36,31 @@ def _cortar(texto):
     return texto[:fim + 1] if fim > 0 else texto[:MAX_CARACTERES]
 
 
-def traduzir(chave, texto):
+def _publicadas():
+    """Traduções feitas pelo robô (servicos/traduzir_jogos.py) e guardadas no branch traducoes."""
+    return pegar("traducoes", _baixar, ("traducoes.json", "traducoes"), {})
+
+
+def traduzir_jogo(id_jogo, texto):
     """Inglês -> português do Brasil. Devolve (texto, foi_traduzido).
 
-    A tradução fica guardada no banco: cada jogo é traduzido uma única vez
-    (poupa a cota do DeepL e deixa a página rápida). Se algo falhar,
-    devolve o texto original em inglês."""
+    1. usa a tradução permanente, feita pelo robô;
+    2. se ainda não existir, usa a guardada no banco local;
+    3. só chama o DeepL para jogos do calendário, para que ninguém gaste a cota
+       abrindo /jogo/<número qualquer>. Nos outros casos, fica o texto em inglês."""
     if not texto:
         return texto, False
+    pronta = _publicadas().get(str(id_jogo))
+    if pronta:
+        return pronta, True
+    chave = f"jogo-{id_jogo}"
     con = _con()
     try:
         linha = con.execute("SELECT texto FROM traducoes WHERE chave=?", (chave,)).fetchone()
         if linha:
             return linha[0], True
+        if not any(j["id"] == id_jogo for j in calendario_completo()):
+            return texto, False
         try:
             traduzido = _deepl(_cortar(texto))
         except Exception as erro:

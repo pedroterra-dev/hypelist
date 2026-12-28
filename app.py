@@ -4,7 +4,7 @@ from servicos.historico import juntar
 from flask.sessions import SecureCookieSessionInterface
 from datetime import datetime, timedelta, timezone
 from itertools import groupby, zip_longest
-from servicos.traducao import traduzir
+from servicos.traducao import traduzir_jogo
 
 from dotenv import load_dotenv
 load_dotenv()
@@ -15,7 +15,7 @@ from servicos.noticias import (ANIME_FEEDS, FEEDS, TEMAS_ANIME, buscar_animes, b
                       buscar_noticias, tempo_relativo)
 from markupsafe import Markup
 from servicos.ofertas import brl, buscar_ofertas_todas
-from servicos.rawg import PLATAFORMAS, calendario_completo, detalhe, home as dados_home, jogos_da_plataforma
+from servicos.rawg import PLATAFORMAS, RawgIndisponivel, calendario_completo, detalhe, home as dados_home, jogos_da_plataforma
 
 app = Flask(__name__)
 _chave = os.environ.get("SECRET_KEY")
@@ -67,8 +67,8 @@ def injetar_noticias():
             "contato": os.environ.get("CONTATO_EMAIL", "")}
 
 # ---------- cache na CDN da Vercel ----------
-# Só páginas iguais para todo mundo (sem formulário/CSRF): jogo e ofertas ficam de fora.
-PAGINAS_CACHEAVEIS = {"inicio", "noticias", "noticia", "calendario", "animes", "plataforma", "giftcards", "privacidade", "sobre", "oferta"}
+# Só páginas iguais para todo mundo: ofertas fica de fora.
+PAGINAS_CACHEAVEIS = {"inicio", "noticias", "noticia", "calendario", "animes", "plataforma", "giftcards", "privacidade", "sobre", "oferta", "jogo"}
 
 
 @app.after_request
@@ -76,7 +76,9 @@ def cache_na_cdn(resp):
     if (request.method == "GET" and resp.status_code == 200
             and request.endpoint in PAGINAS_CACHEAVEIS
             and "session" not in request.cookies):
-        resp.headers["Cache-Control"] = "public, max-age=0, s-maxage=300, stale-while-revalidate=3600"
+        # a página do jogo muda pouco e é a mais cara (RAWG + DeepL): fica 1 hora
+        tempo = 3600 if request.endpoint == "jogo" else 300
+        resp.headers["Cache-Control"] = f"public, max-age=0, s-maxage={tempo}, stale-while-revalidate=3600"
     return resp
 
 
@@ -157,7 +159,7 @@ def jogo(id_jogo):
     if not j:
         abort(404)
     j = dict(j)
-    j["descricao"], j["traduzida"] = traduzir(f"jogo-{id_jogo}", j["descricao"])
+    j["descricao"], j["traduzida"] = traduzir_jogo(id_jogo, j["descricao"])
     j["generos"] = [GENEROS.get(g, g) for g in j["generos"]]
 
     # dados estruturados (JSON-LD) para o Google entender a página
@@ -337,6 +339,13 @@ def sitemap():
 def nao_achou(_):
     return render_template("erro.html", codigo=404, titulo="Página não encontrada",
                            msg="Esse endereço não existe ou o jogo não foi encontrado."), 404
+
+
+@app.errorhandler(RawgIndisponivel)
+def rawg_fora(_):
+    # 503 diz ao Google "volte depois"; com 404 ele tiraria a página do índice
+    return render_template("erro.html", codigo=503, titulo="Dados indisponíveis no momento",
+                           msg="Não conseguimos carregar este jogo agora. Tente de novo em alguns minutos."), 503, {"Retry-After": "300"}
 
 
 @app.errorhandler(500)

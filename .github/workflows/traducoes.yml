@@ -1,0 +1,41 @@
+name: traducoes
+on:
+  schedule:
+    - cron: "41 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency: traducoes
+jobs:
+  traduzir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Recuperar traducoes
+        run: |
+          ramo=$(git ls-remote --heads origin traducoes)
+          if [ -n "$ramo" ]; then
+            git fetch origin traducoes
+            git show FETCH_HEAD:traducoes.json > traducoes.json
+          fi
+      - run: python -m servicos.traduzir_jogos
+        env:
+          RAWG_API_KEY: ${{ secrets.RAWG_API_KEY }}
+          DEEPL_API_KEY: ${{ secrets.DEEPL_API_KEY }}
+      - name: Publicar no branch traducoes
+        run: |
+          mkdir out && cp traducoes.json out/
+          echo '{"git":{"deploymentEnabled":false}}' > out/vercel.json
+          cd out && git init -q -b traducoes
+          git config user.name bot
+          git config user.email bot@users.noreply.github.com
+          git add . && git commit -qm traducoes
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" traducoes
+      - name: Manter agendamento ativo
+        run: gh workflow enable traducoes.yml --repo ${{ github.repository }}
+        env:
+          GH_TOKEN: ${{ github.token }}

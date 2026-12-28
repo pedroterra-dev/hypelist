@@ -48,11 +48,11 @@ def ofertas_nintendo(limite=MAX_OFERTAS):
             ofertas.append(o)
     if not ofertas:
         raise RuntimeError("Nintendo: nenhuma oferta encontrada")
-    return _finalizar(ofertas, limite)
+    return _finalizar(ofertas, limite), True      # qualquer falha acima interrompe com erro
 
 
 if __name__ == "__main__":
-    lista = ofertas_nintendo(limite=None)
+    lista, _ = ofertas_nintendo(limite=None)
     print(f"Nintendo: {len(lista)} oferta(s)")
     for o in lista[:3]:
         print(f"   -{o['desconto']}%  {o['nome']}  R$ {o['por_brl']:.2f} (de R$ {o['de_brl']:.2f})")

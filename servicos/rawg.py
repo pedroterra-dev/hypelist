@@ -5,6 +5,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
@@ -20,6 +21,10 @@ MAX_CACHE = 400
 cache = {}          # chave -> {"hora", "dados", "ok"}
 atualizando = set()
 trava = threading.Lock()
+
+
+class RawgIndisponivel(Exception):
+    """A RAWG não respondeu: diferente de "o jogo não existe"."""
 
 
 def hoje():
@@ -97,8 +102,19 @@ def _opcional(caminho, **params):
         return []
 
 
+def _link_seguro(valor):
+    """Só aceita http(s): os dados da RAWG são editados pela comunidade."""
+    valor = (valor or "").strip()
+    return valor if valor.lower().startswith(("http://", "https://")) else ""
+
+
 def buscar_detalhe(id_jogo):
-    j = _get(f"games/{id_jogo}")
+    try:
+        j = _get(f"games/{id_jogo}")
+    except HTTPError as erro:
+        if erro.code == 404:
+            return None                 # o jogo realmente não existe
+        raise
     fotos = _opcional(f"games/{id_jogo}/screenshots", page_size=6)
     videos = _opcional(f"games/{id_jogo}/movies")
     video = ""
@@ -114,7 +130,7 @@ def buscar_detalhe(id_jogo):
         "faltam": (data - hoje()).days if data else None,
         "imagem": j.get("background_image"),
         "nota": j.get("metacritic"),
-        "site": j.get("website") or "",
+        "site": _link_seguro(j.get("website")),
         "generos": [g["name"] for g in j.get("genres") or []],
         "plataformas": [p["platform"]["name"] for p in j.get("platforms") or []],
         "devs": [d["name"] for d in j.get("developers") or []],
@@ -184,4 +200,12 @@ def calendario_completo():
 
 
 def detalhe(id_jogo):
-    return pegar(f"jogo-{id_jogo}", buscar_detalhe, (id_jogo,), None)
+    """Dados do jogo, ou None se ele não existe. Se a RAWG falhar, levanta RawgIndisponivel."""
+    chave = f"jogo-{id_jogo}"
+    item = cache.get(chave)
+    if item and item["dados"] is None and not item["ok"] and time.time() - item["hora"] >= TTL_ERRO:
+        cache.pop(chave, None)          # falhou antes e não há nada para mostrar: tenta de novo já
+    dados = pegar(chave, buscar_detalhe, (id_jogo,), None)
+    if dados is None and not cache.get(chave, {}).get("ok"):
+        raise RawgIndisponivel(chave)
+    return dados

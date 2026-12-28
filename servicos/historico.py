@@ -14,7 +14,8 @@ from .rawg import hoje, pegar
 ARQUIVO = Path("historico.json")
 
 
-def atualizar(historico, ofertas, lojas_ok, dia):
+def atualizar(historico, ofertas, lojas_completas, dia):
+    """lojas_completas: lojas lidas até o fim. Só nelas a ausência de um jogo significa algo."""
     for o in ofertas:
         item = historico.setdefault(o["link"], {"nome": o["nome"], "loja": o["loja"], "pontos": []})
         item["cheio"], item["visto"] = o["de"], dia.isoformat()
@@ -24,13 +25,13 @@ def atualizar(historico, ofertas, lojas_ok, dia):
     # sumiu das ofertas há 3 dias: considera que voltou ao preço cheio
     for item in historico.values():
         visto = date.fromisoformat(item["visto"])
-        if (item["loja"] in lojas_ok and (dia - visto).days >= 3
+        if (item["loja"] in lojas_completas and (dia - visto).days >= 3
                 and item["pontos"][-1][1] < item["cheio"]):
             item["pontos"].append([(visto + timedelta(days=1)).isoformat(), item["cheio"]])
 
 
-def _baixar(arquivo="historico.json"):
-    url = f"https://api.github.com/repos/pedroterra-dev/hypelist/contents/{arquivo}?ref=precos"
+def _baixar(arquivo="historico.json", ramo="precos"):
+    url = f"https://api.github.com/repos/pedroterra-dev/hypelist/contents/{arquivo}?ref={ramo}"
     pedido = Request(url, headers={
         "User-Agent": "Hypelist",
         "Accept": "application/vnd.github.raw+json",
@@ -75,17 +76,21 @@ def juntar(ofertas):
 
 if __name__ == "__main__":
     historico = json.loads(ARQUIVO.read_text(encoding="utf-8")) if ARQUIVO.exists() else {}
-    ofertas, lojas_ok = [], []
+    ofertas, lojas_ok, lojas_completas = [], [], []
     for loja, buscar in (("PlayStation", ofertas_playstation), ("Xbox", ofertas_xbox),
                          ("Nintendo", ofertas_nintendo)):
         try:
-            ofertas += buscar(limite=None)
+            lista, completa = buscar(limite=None)
+            ofertas += lista
             lojas_ok.append(loja)
+            if completa:
+                lojas_completas.append(loja)
+            print(f"{loja}: {len(lista)} ofertas, leitura {'completa' if completa else 'PARCIAL'}")
         except Exception as erro:
             print(f"{loja}: falhou ({erro!r})")
     if not ofertas:
         sys.exit("Nenhuma oferta coletada; histórico mantido como estava.")
-    atualizar(historico, ofertas, lojas_ok, hoje())
+    atualizar(historico, ofertas, lojas_completas, hoje())
     ARQUIVO.write_text(json.dumps(historico, ensure_ascii=False, separators=(",", ":")),
                        encoding="utf-8")
     vitrine = []

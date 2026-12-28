@@ -7,3 +7,4 @@ venv/
 api-noticias/noticias_cache.json
 historico.json
 ofertas.json
+traducoes.json

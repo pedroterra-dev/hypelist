@@ -17,7 +17,13 @@ jobs:
           python-version: "3.12"
       - run: pip install -r api-noticias/requirements.txt
       - name: Recuperar noticias anteriores
-        run: git fetch origin dados && git show FETCH_HEAD:noticias_cache.json > api-noticias/noticias_cache.json || true
+        # se o branch existe e a leitura falhar, o robô para aqui e as notícias no ar continuam como estão
+        run: |
+          ramo=$(git ls-remote --heads origin dados)
+          if [ -n "$ramo" ]; then
+            git fetch origin dados
+            git show FETCH_HEAD:noticias_cache.json > api-noticias/noticias_cache.json
+          fi
       - run: python api-noticias/gerar.py
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}

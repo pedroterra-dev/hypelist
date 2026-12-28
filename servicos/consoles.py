@@ -6,8 +6,10 @@ Para testar sozinho:  py -m servicos.consoles
 import json
 import re
 import base64
+import time
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlencode
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 TIMEOUT = 10
@@ -59,6 +61,18 @@ def _finalizar(ofertas, limite=MAX_OFERTAS):
     return unicas[:limite]
 
 
+def _tentar(func, *args):
+    """Chama de novo uma vez se falhar, para um tropeço da rede não interromper a leitura."""
+    try:
+        return func(*args)
+    except Exception:
+        time.sleep(1)
+        return func(*args)
+
+
+# As funções ofertas_*() devolvem (ofertas, completa). "completa" é False quando a leitura
+# parou no meio: aí não dá para concluir que um jogo ausente saiu da promoção.
+
 # ---------------------------------------------------------------- PlayStation
 # As promoções são descobertas na página de ofertas. PSN_CATEGORIA é só a reserva.
 # Só o PSN_HASH precisa ser trocado à mão, se a Sony mudar o site.
@@ -66,6 +80,7 @@ PSN_API = "https://web.np.playstation.com/api/graphql/v1/op"
 PSN_PAGINA_OFERTAS = "https://store.playstation.com/pt-br/pages/deals"
 PSN_CATEGORIA = "83d148a1-8387-4055-9bb6-4cffdf505036"
 PSN_HASH = "88c0b9a1273c6d320c51cd73e390924e21ae28bf09f01cde8b84b1034b16cd03"
+PSN_PAGINAS = 400                                  # trava de segurança (24 jogos por página)
 UUID_RX = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", re.I)
 NAO_JOGO = ("CONSUMABLE", "VIRTUAL", "AVATAR", "THEME")
 
@@ -94,16 +109,20 @@ def _pagina_api_psn(categoria, offset, tamanho):
     with urlopen(pedido, timeout=TIMEOUT) as resposta:
         dados = json.loads(resposta.read(MAX_BYTES))
     grade = (dados.get("data") or {}).get("categoryGridRetrieve")
+    if grade is None and offset:
+        raise RuntimeError("PS Store: página sem dados")   # erro no meio da lista
     return (grade or {}).get("products") or []
 
 
 def _ofertas_da_categoria(categoria):
     ofertas, tamanho = [], 24
-    for pagina in range(100):                   # até 240 jogos por promoção
+    for pagina in range(PSN_PAGINAS):
         try:
-            produtos = _pagina_api_psn(categoria, pagina * tamanho, tamanho)
-        except Exception:
-            break                                 # ID que não é promoção
+            produtos = _tentar(_pagina_api_psn, categoria, pagina * tamanho, tamanho)
+        except Exception as erro:
+            # 400/404 na primeira página: o ID não é mais uma promoção. O resto é falha de leitura.
+            id_invalido = (pagina == 0 and isinstance(erro, HTTPError) and erro.code in (400, 404))
+            return ofertas, id_invalido
         for p in produtos:
             preco = p.get("price") or {}
             classe = str(p.get("storeDisplayClassification") or "").upper()
@@ -117,25 +136,26 @@ def _ofertas_da_categoria(categoria):
             if o:
                 ofertas.append(o)
         if len(produtos) < tamanho:
-            break
-    return ofertas
+            return ofertas, True
+    return ofertas, False                         # bateu na trava: pode haver mais jogos
 
 
 def ofertas_playstation(limite=MAX_OFERTAS):
     categorias = _categorias_psn()
     with ThreadPoolExecutor(max_workers=5) as pool:
-        listas = list(pool.map(_ofertas_da_categoria, categorias))
+        resultados = list(pool.map(_ofertas_da_categoria, categorias))
+    listas = [lista for lista, _ in resultados]
     print(f"PS Store: {sum(bool(l) for l in listas)} de {len(categorias)} IDs com ofertas")
     ofertas = [o for lista in listas for o in lista]
     if not ofertas:
         raise RuntimeError("PS Store: nenhuma oferta (o PSN_HASH pode ter mudado)")
-    return _finalizar(ofertas, limite)
+    return _finalizar(ofertas, limite), all(completa for _, completa in resultados)
 
 
 # ----------------------------------------------------------------------- Xbox
 # API usada pela página xbox.com/games/browse (não é oficial e pode mudar).
 XBOX_API = "https://emerald.xboxservices.com/xboxcomfd/browse?locale=pt-BR"
-XBOX_PAGINAS = 20                                  # 25 jogos por página
+XBOX_PAGINAS = 300                                 # trava de segurança (25 jogos por página)
 XBOX_FILTRO = base64.b64encode(json.dumps(
     {"orderby": {"id": "orderby", "choices": [{"id": "DiscountPercentage desc"}]}}
 ).encode()).decode()
@@ -174,29 +194,34 @@ def _oferta_xbox(p):
 
 
 def ofertas_xbox(limite=MAX_OFERTAS):
-    ofertas, continuacao = [], ""
+    # A lista vem do maior desconto para o menor: duas páginas seguidas sem nenhuma
+    # oferta significam que as promoções acabaram.
+    ofertas, continuacao, completa, sem_oferta = [], "", False, 0
     for pagina in range(XBOX_PAGINAS):
         try:
-            dados = _pagina_xbox(continuacao)
+            dados = _tentar(_pagina_xbox, continuacao)
         except Exception:
             if pagina == 0:
                 raise
             break                                  # fica com o que já leu
         produtos = dados.get("productSummaries") or []
-        ofertas += [o for o in map(_oferta_xbox, produtos) if o]
+        achadas = [o for o in map(_oferta_xbox, produtos) if o]
+        ofertas += achadas
+        sem_oferta = 0 if achadas else sem_oferta + 1
         continuacao = ((dados.get("channels") or {}).get("LIST") or {}).get("encodedCT")
-        if not produtos or not continuacao:
+        if not produtos or not continuacao or sem_oferta == 2:
+            completa = True
             break
     if not ofertas:
         raise RuntimeError("Xbox: nenhuma oferta encontrada")
-    return _finalizar(ofertas, limite)
+    return _finalizar(ofertas, limite), completa
 
 
 if __name__ == "__main__":
     for nome, func in (("PlayStation", ofertas_playstation), ("Xbox", ofertas_xbox)):
         try:
-            lista = func()
-            print(f"{nome}: {len(lista)} oferta(s)")
+            lista, completa = func()
+            print(f"{nome}: {len(lista)} oferta(s), leitura {'completa' if completa else 'PARCIAL'}")
             for o in lista[:3]:
                 print(f"   -{o['desconto']}%  {o['nome']}  R$ {o['por_brl']:.2f} (de R$ {o['de_brl']:.2f})")
         except Exception as erro:
