@@ -5,7 +5,7 @@ a{color:inherit;text-decoration:none}
 .moldura{max-width:1600px;margin:auto;border:1px solid var(--linha)}
 
 picture{display:contents}source{display:none}
-.barra-cel{display:none}            /* menu de baixo: ver celular.css */
+.barra-cel,.topo-cel{display:none}            /* menu de baixo: ver celular.css */
 
 /* topo */
 header{display:flex;flex-wrap:wrap;align-items:center;gap:16px 36px;padding:22px var(--recuo);border-bottom:1px solid var(--linha)}

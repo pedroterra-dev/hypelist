@@ -15,6 +15,12 @@ main{padding-bottom:24px}
 header{position:sticky;top:0;z-index:20;padding:0 var(--recuo);height:52px;background:var(--fundo)}
 .logo{font-size:1.25rem;line-height:52px}
 
+.topo-cel{display:flex;align-items:center;gap:8px;height:52px;margin-left:auto;padding:0 var(--recuo);margin-right:calc(var(--recuo) * -1);
+  color:#d8cfc8;font-size:.85rem;font-weight:600}
+.topo-cel svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+.topo-cel.ativo{color:var(--laranja)}
+.topo-cel:focus-visible{outline-offset:-3px}
+
 /* ---- menu de baixo ---- */
 .barra-cel{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(5,1fr);gap:0;
   height:calc(var(--barra) + var(--base));padding-bottom:var(--base);background:var(--painel);border-top:1px solid var(--linha)}
@@ -56,6 +62,7 @@ footer a{text-decoration:underline}
 .filtros .filtro{flex:none;padding:14px 14px;font-size:.75rem;letter-spacing:.05em;white-space:nowrap}
 .filtro:focus-visible{outline-offset:-3px}
 .busca{flex-wrap:nowrap;gap:8px;margin-bottom:12px}
+.meta + .busca{margin-top:12px}
 .busca input{flex:1;min-width:0;max-width:none;padding:11px 12px;border-radius:0}
 .busca .botao{flex:none;padding:13px 16px}
 

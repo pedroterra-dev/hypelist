@@ -69,6 +69,8 @@
 <div class="moldura">
   <header>
     <a class="logo" href="/">HYPELIST</a>
+    {# só no celular: no computador o calendário já está no menu lateral #}
+    <a class="topo-cel{% if request.endpoint == 'calendario' %} ativo{% endif %}" href="{{ url_for('calendario') }}" {% if request.endpoint == 'calendario' %}aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>Calendário</a>
     <nav aria-label="Principal">
       {% for rota, nome in [('noticias','Notícias'),('animes','Animes'),('calendario','Calendário'),('ofertas','Ofertas'),('giftcards','Gift cards')] %}
       {% if rota != 'giftcards' or giftcards_ativo %}<a href="{{ url_for(rota) }}" {% if request.endpoint == rota %}class="ativo" aria-current="page"{% endif %}>{{ nome }}</a>{% endif %}
@@ -102,11 +104,11 @@
   {% for rota, nome, icone in [
     ('inicio', 'Início', 'M3 11l9-8 9 8v10h-6v-6H9v6H3z'),
     ('noticias', 'Notícias', 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 13h7'),
-    ('ofertas', 'Ofertas', 'M3 12V4h8l10 10-8 8zM7.5 8.5h.01'),
-    ('calendario', 'Calendário', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4')] %}
+    ('animes', 'Animes', 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.5l-5.4 3 1.2-6L3.3 9.3l6.1-.7z'),
+    ('ofertas', 'Ofertas', 'M3 12V4h8l10 10-8 8zM7.5 8.5h.01')] %}
   <a href="{{ url_for(rota) }}" {% if request.endpoint == rota %}class="ativo" aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icone }}"/></svg>{{ nome }}</a>
   {% endfor %}
-  <button type="button" id="abrir-mais" aria-expanded="false" aria-controls="menu-lateral" {% if request.endpoint in ('animes', 'plataforma', 'giftcards') %}class="ativo"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mais</button>
+  <button type="button" id="abrir-mais" aria-expanded="false" aria-controls="menu-lateral" {% if request.endpoint in ('plataforma', 'giftcards') %}class="ativo"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Mais</button>
 </nav>
 <script>
 (function () {
