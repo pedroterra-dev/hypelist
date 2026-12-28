@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block titulo %}{{ o.nome }}: preço na {{ o.loja }} | Hypelist{% endblock %}
+{% block descricao %}{{ o.nome }} {% if o.gratis %}de graça{% else %}por {{ o.por_brl|brl }} (-{{ o.desconto }}%){% endif %} na {{ o.loja }}. Veja o preço cheio{% if o.loja not in ("Steam", "Epic Games") %} e o histórico{% endif %}.{% endblock %}
 {% block conteudo %}
 <a class="voltar" href="{{ url_for('ofertas') }}">← Todas as ofertas</a>
 <h1>{{ o.nome }}</h1>
@@ -28,6 +29,7 @@
         <p class="meta">De {{ o.historico.desde }} até hoje</p>
       </div>
       <table>{% for data, preco in o.historico.mudancas %}<tr><td>{{ data }}</td><td>{{ preco|brl }}</td></tr>{% endfor %}</table>
+      {% elif o.loja in ("Steam", "Epic Games") %}<p class="meta">O histórico está disponível só para PlayStation, Xbox e Nintendo.</p>
       {% else %}<p class="meta">O gráfico aparece quando o preço mudar pela primeira vez.</p>{% endif %}
     </section>
     {% if o.loja in ("Steam", "Epic Games") %}<p class="meta">Preço aproximado, convertido do dólar.</p>{% endif %}

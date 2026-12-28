@@ -27,7 +27,18 @@ if not _chave:
 app.secret_key = _chave
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
 
-SITE_URL = os.environ.get("SITE_URL", "http://localhost:5000").rstrip("/")
+
+
+def _endereco_do_site():
+    """Endereço público, usado no sitemap, no canonical e nas imagens de compartilhamento."""
+    definido = os.environ.get("SITE_URL", "").strip().rstrip("/")
+    if os.environ.get("VERCEL") and (not definido or "localhost" in definido):
+        # na Vercel, sem SITE_URL válida: usa o domínio de produção, que ela mesma informa
+        return "https://" + os.environ.get("VERCEL_PROJECT_PRODUCTION_URL", "myhypelist.vercel.app")
+    return definido or "http://localhost:5000"
+
+
+SITE_URL = _endereco_do_site()
 MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho",
          "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"]
 
@@ -113,7 +124,7 @@ def injetar_noticias():
         return {"ticker": buscar_noticias()[:8], "fontes": FEEDS, "fontes_anime": ANIME_FEEDS,
             "giftcards_ativo": any(c["link"] for c in GIFTCARDS),
             "site_url": SITE_URL,
-            "contato": os.environ.get("CONTATO_EMAIL", "")}
+            "contato": os.environ.get("CONTATO_EMAIL", "").strip()}
 
 # ---------- cache na CDN da Vercel ----------
 # Só páginas iguais para todo mundo: ofertas fica de fora.
@@ -189,7 +200,7 @@ def plataforma(slug):
         abort(404)
     titulo, nome = MENU_PLATAFORMAS[slug]
     chave = "Nintendo" if slug == "switch" else nome
-    noticias = [n for n in buscar_noticias() if chave in n["plataformas"].split()][:6]
+    noticias = [n for n in buscar_noticias(limite=None) if chave in n["plataformas"].split()][:6]
     return render_template("plataforma.html", titulo=titulo, noticias=noticias,
                            jogos=jogos_da_plataforma(PLATAFORMAS[nome]))
 
@@ -287,7 +298,11 @@ def busca():
     jogos, ofertas_achadas, noticias_achadas, rawg_ok = [], [], [], True
     if len(q) >= 2:
         termo = q.lower()
-        jogos, rawg_ok = procurar(q)
+        achados, rawg_ok = procurar(q)
+        # os que ainda vão sair (calendário) vêm primeiro: a RAWG costuma deixá-los no fim
+        proximos = [j for j in calendario_completo() if termo in j["nome"].lower()]
+        ids = {j["id"] for j in proximos}
+        jogos = (proximos + [j for j in achados if j["id"] not in ids])[:12]
         ofertas_achadas = [o for o in buscar_ofertas_todas() if termo in o["nome"].lower()][:8]
         noticias_achadas = [n for n in buscar_noticias() + buscar_animes()
                             if termo in (n["titulo"] + " " + n["resumo"]).lower()][:6]

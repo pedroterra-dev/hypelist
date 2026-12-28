@@ -13,7 +13,7 @@
   {% for p in ['PlayStation', 'Xbox', 'Nintendo', 'PC'] %}<button type="button" class="filtro" data-tipo="plataformas" data-valor="{{ p }}">{{ p }}</button>{% endfor %}
 </div>
 <div id="mural">{{ b.noticias(noticias) }}</div>
-<p class="vazio" id="sem-resultado" hidden>Nenhuma notícia neste filtro agora. Escolha "Tudo".</p>
+<p class="vazio" id="sem-resultado" hidden>Nenhuma notícia encontrada. Tente outra palavra ou escolha "Tudo".</p>
 <button type="button" class="botao" id="ver-mais" hidden>Ver mais</button>
 
 <script>
@@ -21,8 +21,8 @@
   const filtros = [...document.querySelectorAll(".filtro")];
   const verMais = document.querySelector("#ver-mais");
   const busca = document.querySelector("#busca-noticias");
-  const POR_VEZ = 12;
-  let limite = POR_VEZ, atual = filtros[0];
+  const INICIAL = 11, POR_VEZ = 12;       // 5 no destaque + 2 fileiras completas
+  let limite = INICIAL, atual = filtros[0];
 
   function bate(c) {
     const { tipo, valor } = atual.dataset;
@@ -52,11 +52,11 @@
 
   filtros.forEach(botao => botao.onclick = () => {
     atual = botao;
-    limite = POR_VEZ;
+    limite = INICIAL;
     filtros.forEach(f => f.classList.toggle("ativo", f === botao));
     mostrar();
   });
-  busca.oninput = () => { limite = POR_VEZ; mostrar(); };
+  busca.oninput = () => { limite = INICIAL; mostrar(); };
   verMais.onclick = () => { limite += POR_VEZ; mostrar(); };
   if (cards.length) mostrar();
 </script>

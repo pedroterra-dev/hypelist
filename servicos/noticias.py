@@ -387,9 +387,9 @@ def _reunir(feeds):
     return todas
 
 
-def buscar_noticias():
+def buscar_noticias(limite=MAX_NOTICIAS):
     """Notícias de games (página Notícias, início e faixa "Agora")."""
-    return [n for n in _reunir([API_FEED]) if n["categoria"] != "Anime"][:MAX_NOTICIAS]
+    return [n for n in _reunir([API_FEED]) if n["categoria"] != "Anime"][:limite]
 
 
 def buscar_animes():

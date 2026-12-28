@@ -7,7 +7,7 @@
   <p>O Hypelist não pede cadastro nem e-mail. O serviço de hospedagem pode registrar dados técnicos de acesso, como o endereço IP.</p>
   <h2>Armazenamento no navegador</h2>
   <p>Guardamos no seu navegador apenas suas preferências de exibição: menu aberto ou recolhido e calendário em capas ou lista. Não usamos cookies de publicidade.</p>
-  <h2>Contato</h2>
-  <p>Dúvidas sobre privacidade: <strong>{{ contato }}</strong>.</p>
+  {% if contato %}<h2>Contato</h2>
+  <p>Dúvidas sobre privacidade: <strong>{{ contato }}</strong>.</p>{% endif %}
 </div>
 {% endblock %}

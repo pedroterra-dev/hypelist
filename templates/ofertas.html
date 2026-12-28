@@ -1,9 +1,9 @@
 {% extends "base.html" %}{% import "_blocos.html" as b %}
 {% block titulo %}Ofertas de jogos | Hypelist{% endblock %}
-{% block descricao %}Jogos em promoção na Steam, Epic Games, PlayStation Store e Xbox, atualizados ao longo do dia.{% endblock %}
+{% block descricao %}Jogos em promoção na Steam, Epic Games, PlayStation Store, Xbox e Nintendo, atualizados ao longo do dia.{% endblock %}
 {% block conteudo %}
 <h1>Ofertas</h1>
-<p class="meta so-pc">Steam e Epic: preços convertidos para reais pela cotação do dólar do dia, por isso são aproximados (fonte: CheapShark). PlayStation e Xbox: preços em reais da loja brasileira.</p>
+<p class="meta so-pc">Steam e Epic: preços convertidos para reais pela cotação do dólar do dia, por isso são aproximados (fonte: CheapShark). PlayStation, Xbox e Nintendo: preços em reais da loja brasileira.</p>
 <form class="filtros-ofertas" method="get">
   <div class="filtros">
     {% for valor in [''] + lojas %}
@@ -28,6 +28,6 @@
   {% if ate < paginas %}<span>…</span>{{ link(ate + 1) }}{% endif %}
 </nav>
 {% endif %}
-<p class="meta so-cel nota-fim">Steam e Epic: preços convertidos para reais pela cotação do dólar do dia, por isso são aproximados (fonte: CheapShark). PlayStation e Xbox: preços em reais da loja brasileira.</p>
+<p class="meta so-cel nota-fim">Steam e Epic: preços convertidos para reais pela cotação do dólar do dia, por isso são aproximados (fonte: CheapShark). PlayStation, Xbox e Nintendo: preços em reais da loja brasileira.</p>
 
 {% endblock %}

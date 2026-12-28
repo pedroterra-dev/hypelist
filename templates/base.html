@@ -113,7 +113,7 @@
   <footer>Hypelist, 2026. Dados de jogos: <a href="https://rawg.io">RAWG</a> e Steam. Ofertas: CheapShark, PlayStation Store, Xbox Store e Nintendo.
     Notícias: {% for f in fontes %}<a href="{{ f.site }}" target="_blank" rel="noopener noreferrer">{{ f.fonte }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.
     Animes: {% for f in fontes_anime %}<a href="{{ f.site }}" target="_blank" rel="noopener noreferrer">{{ f.fonte }}</a>{% if not loop.last %}, {% endif %}{% endfor %}.
-    · <a href="{{ url_for('sobre') }}">Sobre e correções</a> · <a href="{{ url_for('privacidade') }}">Privacidade</a></footer>
+    · <a href="{{ url_for('sobre') }}">Sobre{% if contato %} e correções{% endif %}</a> · <a href="{{ url_for('privacidade') }}">Privacidade</a></footer>
 </div>
 </div>
 {# menu de baixo: só aparece no celular (static/celular.css) #}

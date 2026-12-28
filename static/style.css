@@ -459,3 +459,4 @@ main > .voltar:hover{color:var(--texto)}
 .artigo-fig.em-pe{position:relative;overflow:hidden}
 .artigo-fig.em-pe .artigo-img{position:relative;background:none}
 .artigo-fig.em-pe figcaption{position:relative;margin:0;padding:8px;background:var(--fundo)}
+@media (min-width:1180px){.quatro .grade{grid-template-columns:repeat(4,minmax(0,1fr))}}   /* as 4 ofertas do início em uma fileira */

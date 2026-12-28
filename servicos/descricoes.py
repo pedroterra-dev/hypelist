@@ -12,6 +12,10 @@ DESCRICOES = {
         "diferentes e precisa lutar para descobrir o que aconteceu.\n"
         "O combate mistura espada, poderes ligados às almas e ataques aéreos, com a volta do pulo livre à série. "
         "O jogo é da Santa Monica Studio e sai só para PlayStation 5."),
+    490430: (
+        "Refilmagem do clássico de 2003. O Príncipe da Pérsia usaria a Adaga do Tempo para voltar, acelerar, congelar e "
+        "desacelerar o tempo enquanto enfrentava inimigos amaldiçoados, resolvia armadilhas e tentava salvar seu reino "
+        "do Vizir traidor."),
     1019941: (
         "Samus Aran está ferida e presa em uma lua hostil, com poucas chances de escapar. Para sobreviver, ela passa "
         "a absorver a energia dos inimigos e a usar os poderes deles: é comer ou ser comida.\n"

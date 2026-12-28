@@ -17,7 +17,7 @@
   <div class="texto-artigo">
     {% for p in n.paragrafos %}{% if p.startswith('## ') %}<h2>{{ p[3:] }}</h2>{% else %}<p>{{ p }}</p>{% endif %}{% else %}<p>{{ n.resumo }}</p>{% endfor %}
   </div>
-  <p class="fonte-artigo">Com informações de <a href="{{ n.link }}" target="_blank" rel="noopener noreferrer nofollow">{{ n.fonte }}</a>. Encontrou um erro? <a href="{{ url_for('sobre') }}#correcoes">Peça uma correção</a>.</p>
+  <p class="fonte-artigo">Com informações de <a href="{{ n.link }}" target="_blank" rel="noopener noreferrer nofollow">{{ n.fonte }}</a>.{% if contato %} Encontrou um erro? <a href="{{ url_for('sobre') }}#correcoes">Peça uma correção</a>.{% endif %}</p>
 </article>
 {% if relacionadas %}
 <h2>Mais notícias</h2>

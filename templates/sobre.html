@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% block titulo %}Sobre e correções | Hypelist{% endblock %}
+{% block titulo %}Sobre{% if contato %} e correções{% endif %} | Hypelist{% endblock %}
 {% block conteudo %}
 <h1>Sobre o Hypelist</h1>
 <div class="sobre">
   <p>O Hypelist reúne lançamentos, notícias e ofertas de games em um só lugar.</p>
   <p>As notícias de games, hardware e animes são escritas em português por inteligência artificial, a partir do conteúdo que cada fonte publica no próprio feed. A fonte é sempre indicada com link.</p>
-  <h2 id="correcoes">Correções</h2>
-  <p>Encontrou um erro? Escreva para <a href="mailto:{{ contato }}">{{ contato }}</a> com o link da página.</p>
+  {% if contato %}<h2 id="correcoes">Correções</h2>
+  <p>Encontrou um erro? Escreva para <a href="mailto:{{ contato }}">{{ contato }}</a> com o link da página.</p>{% endif %}
 </div>
 {% endblock %}
