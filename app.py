@@ -9,7 +9,7 @@ from servicos.traducao import traduzir_jogo
 from dotenv import load_dotenv
 load_dotenv()
 
-from flask import Flask, Response, abort, render_template, request, url_for
+from flask import Flask, Response, abort, g, render_template, request, url_for
 
 from servicos.noticias import (ANIME_FEEDS, FEEDS, TEMAS_ANIME, buscar_animes, buscar_noticia,
                       buscar_noticias, tempo_relativo)
@@ -76,8 +76,8 @@ def cache_na_cdn(resp):
     if (request.method == "GET" and resp.status_code == 200
             and request.endpoint in PAGINAS_CACHEAVEIS
             and "session" not in request.cookies):
-        # a página do jogo muda pouco e é a mais cara (RAWG + DeepL): fica 1 hora
-        tempo = 3600 if request.endpoint == "jogo" else 300
+        # a página do jogo muda pouco e é a mais cara (RAWG + DeepL): fica 1 hora (ver jogo())
+        tempo = g.get("tempo_cdn", 300)
         resp.headers["Cache-Control"] = f"public, max-age=0, s-maxage={tempo}, stale-while-revalidate=3600"
     return resp
 
@@ -160,6 +160,8 @@ def jogo(id_jogo):
         abort(404)
     j = dict(j)
     j["descricao"], j["traduzida"] = traduzir_jogo(id_jogo, j["descricao"])
+    # descrição ainda em inglês: guarda por pouco tempo, para a tradução aparecer logo
+    g.tempo_cdn = 300 if j["descricao"] and not j["traduzida"] else 3600
     j["generos"] = [GENEROS.get(g, g) for g in j["generos"]]
 
     # dados estruturados (JSON-LD) para o Google entender a página

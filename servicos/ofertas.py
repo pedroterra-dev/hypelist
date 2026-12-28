@@ -5,7 +5,7 @@ from urllib.parse import urlencode
 from .historico import baixar_ofertas
 from urllib.request import Request, urlopen
 
-from .consoles import ofertas_playstation, ofertas_xbox
+from .consoles import _desconto
 from .rawg import _get, miniatura, obter_varios, pegar
 
 LOJAS = {"1": "Steam", "25": "Epic Games"}
@@ -100,7 +100,7 @@ def _baixar():
             "por": por,
             "de_brl": round(de * taxa, 2),
             "por_brl": round(por * taxa, 2),
-            "desconto": round((1 - por / de) * 100),            "gratis": por <= 0,
+            "desconto": _desconto(de, por),            "gratis": por <= 0,
             "link": "https://www.cheapshark.com/redirect?dealID=" + d["dealID"],
         })
 

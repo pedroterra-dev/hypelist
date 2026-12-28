@@ -1,4 +1,4 @@
-"""Robô de traduções: o GitHub Actions roda este arquivo uma vez por dia.
+"""Robô de traduções: o GitHub Actions roda este arquivo a cada 6 horas.
 
 Traduz as descrições dos jogos que o site mostra e grava traducoes.json, que é
 publicado no branch traducoes. O site só lê. Cada jogo é traduzido uma única vez.
@@ -10,33 +10,41 @@ import random
 from pathlib import Path
 
 from .rawg import PLATAFORMAS, _get, buscar
-from .traducao import _cortar, _deepl
+from .traducao import _cortar, _deepl, caracteres_livres
 
 ARQUIVO = Path("traducoes.json")
-MAX_CARACTERES_DIA = 12_000     # cerca de 360 mil por mês
-MAX_CONSULTAS = 40              # consultas à RAWG por execução
+RESERVA = 50_000                # caracteres da cota do DeepL que o robô nunca gasta
+MAX_CARACTERES = 150_000        # máximo por execução
+MAX_CONSULTAS = 150             # consultas à RAWG por execução
 
 
 def _ids_do_site():
     ids = {j["id"] for j in buscar(None, 40, 3)}                 # calendário
-    for numero in PLATAFORMAS.values():                          # páginas de plataforma
+    outras = [(None, 8, 1, 30)] + [(n, 40) for n in PLATAFORMAS.values()]   # início e plataformas
+    for args in outras:
         try:
-            ids |= {j["id"] for j in buscar(numero, 40)}
+            ids |= {j["id"] for j in buscar(*args)}
         except Exception as erro:
-            print(f"Plataforma {numero}: falhou ({erro!r})")
+            print(f"Lista {args}: falhou ({erro!r})")
     return ids
 
 
 def completar(traducoes):
     faltando = [i for i in _ids_do_site() if str(i) not in traducoes]
-    random.shuffle(faltando)      # jogos sem descrição não travam a fila todo dia
+    random.shuffle(faltando)      # jogos sem descrição não travam a fila
+    try:
+        limite = min(MAX_CARACTERES, caracteres_livres() - RESERVA)
+    except Exception as erro:
+        print(f"Não consegui ler a cota do DeepL ({erro!r}); usando um limite menor")
+        limite = 12_000
     gastos = novas = 0
     for id_jogo in faltando[:MAX_CONSULTAS]:
         try:
             texto = _cortar((_get(f"games/{id_jogo}").get("description_raw") or "").strip())
             if not texto:
                 continue
-            if gastos + len(texto) > MAX_CARACTERES_DIA:
+            if gastos + len(texto) > limite:
+                print("Parei no limite de caracteres")
                 break
             traduzido = _deepl(texto)
         except Exception as erro:

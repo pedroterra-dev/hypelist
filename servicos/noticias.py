@@ -97,6 +97,8 @@ trava = threading.Lock()
 
 OG_TIMEOUT = 2
 OG_BYTES = 300_000
+OG_FALHAS = {}           # link -> hora da falha
+OG_ESPERA = 3600         # depois de uma falha, só tenta a mesma matéria de novo em 1 hora
 OG_CACHE = {}            # link -> endereço da imagem ('' se a matéria não tem)
 META_RX = re.compile(r"<meta\s[^>]*>", re.I)
 ATTR_RX = re.compile(r"""([a-zA-Z:_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
@@ -105,6 +107,8 @@ ATTR_RX = re.compile(r"""([a-zA-Z:_-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
 def _og_imagem(link):
     if link in OG_CACHE:
         return OG_CACHE[link]
+    if time.time() - OG_FALHAS.get(link, 0) < OG_ESPERA:
+        return ""
     achada = ""
     try:
         pedido = Request(link, headers={"User-Agent": "Mozilla/5.0 (compatible; Hypelist/1.0)",
@@ -121,7 +125,10 @@ def _og_imagem(link):
                     break
     except Exception as erro:
         print(f"Sem imagem de reserva para {link}: {erro!r}")
-        return ""                     # falha de rede: não guarda, tenta de novo depois
+        if len(OG_FALHAS) > 500:
+            OG_FALHAS.clear()
+        OG_FALHAS[link] = time.time()
+        return ""
     if len(OG_CACHE) > 500:
         OG_CACHE.clear()
     OG_CACHE[link] = achada

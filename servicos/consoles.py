@@ -40,6 +40,12 @@ def _preco(valor):
         return None
 
 
+def _desconto(de, por):
+    """Desconto em %. Só jogo grátis chega a 100: R$ 0,01 aparece como 99%."""
+    valor = round((1 - por / de) * 100)
+    return min(valor, 99) if por > 0 else 100
+
+
 def _oferta(nome, de, por, loja, imagem, link, retrato):
     """Mesmo formato das ofertas da CheapShark (ver ofertas.py)."""
     if not nome or de is None or por is None or de <= 0 or por >= de:
@@ -48,7 +54,7 @@ def _oferta(nome, de, por, loja, imagem, link, retrato):
         "nome": nome, "imagem": imagem or "", "imagem_reserva": "", "retrato": retrato,
         "loja": loja, "de": de, "por": por,
         "de_brl": round(de, 2), "por_brl": round(por, 2),
-        "desconto": round((1 - por / de) * 100), "gratis": por <= 0, "link": link,
+        "desconto": _desconto(de, por), "gratis": por <= 0, "link": link,
     }
 
 

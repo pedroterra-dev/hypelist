@@ -229,6 +229,7 @@ input[type=checkbox]{display:inline-block;width:auto;margin-right:8px}
 /* ===== cards de oferta ===== */
 .oferta{display:flex;flex-direction:column}
 .oferta p{margin-bottom:12px}
+.oferta > .tag{align-self:flex-start}
 .oferta .botao{margin-top:auto}
 .oferta > .capa{width:100%;aspect-ratio:460/215;object-fit:cover;background:#1f1a18;margin-bottom:12px}
 .oferta > .capa.retrato{object-fit:contain}

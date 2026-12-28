@@ -199,6 +199,13 @@ def calendario_completo():
     return pegar("calendario", buscar, (None, 40, 3), [])
 
 
+def jogo_do_site(id_jogo):
+    """True se o jogo aparece em alguma lista do site (início, plataformas ou calendário)."""
+    listas = [i["dados"] for c, i in list(cache.items())
+              if c.startswith(("geral-", "mes", "plat-")) and i["dados"]]
+    return any(j["id"] == id_jogo for lista in listas + [calendario_completo()] for j in lista)
+
+
 def detalhe(id_jogo):
     """Dados do jogo, ou None se ele não existe. Se a RAWG falhar, levanta RawgIndisponivel."""
     chave = f"jogo-{id_jogo}"
